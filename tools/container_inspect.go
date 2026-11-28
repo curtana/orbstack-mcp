@@ -11,8 +11,9 @@ import (
 )
 
 type containerInspectArgs struct {
-	Container string `json:"container" jsonschema:"container name or ID to inspect"`
-	Section   string `json:"section,omitempty" jsonschema:"section to display: env ports volumes network all (default: all)"`
+	Container     string `json:"container" jsonschema:"container name or ID to inspect"`
+	Section       string `json:"section,omitempty" jsonschema:"section to display: env ports volumes network all (default: all)"`
+	ShowEnvValues bool   `json:"show_env_values,omitempty" jsonschema:"show environment variable values in the env and all sections (default: false, values are masked as KEY=*** because they may contain secrets)"`
 }
 
 func handleContainerInspect(ctx context.Context, exec docker.Executor, args containerInspectArgs) (string, error) {
@@ -44,7 +45,7 @@ func handleContainerInspect(ctx context.Context, exec docker.Executor, args cont
 
 	switch section {
 	case "env":
-		return formatEnvSection(data)
+		return formatEnvSection(data, args.ShowEnvValues)
 	case "ports":
 		return formatPortsSection(data)
 	case "volumes":
@@ -99,7 +100,7 @@ func maskEnvList(env []any) []any {
 	return masked
 }
 
-func formatEnvSection(data map[string]any) (string, error) {
+func formatEnvSection(data map[string]any, showValues bool) (string, error) {
 	config, ok := getNestedMap(data, "Config")
 	if !ok {
 		return "No Config section found.", nil
@@ -119,6 +120,9 @@ func formatEnvSection(data map[string]any) (string, error) {
 	b.WriteString("Environment Variables:\n")
 	for _, e := range envSlice {
 		if s, ok := e.(string); ok {
+			if !showValues {
+				s = maskEnvEntry(s)
+			}
 			b.WriteString(fmt.Sprintf("  %s\n", s))
 		}
 	}

@@ -93,6 +93,28 @@ func TestHandleContainerInspect_EnvSection(t *testing.T) {
 	if !strings.Contains(result, "Environment Variables:") {
 		t.Errorf("expected 'Environment Variables:' header, got:\n%s", result)
 	}
+	for _, want := range []string{"NGINX_VERSION=***", "MY_VAR=***", "PATH=***"} {
+		if !strings.Contains(result, want) {
+			t.Errorf("expected masked env var %q, got:\n%s", want, result)
+		}
+	}
+	for _, leak := range []string{"1.25.0", "hello", "/usr/local/sbin"} {
+		if strings.Contains(result, leak) {
+			t.Errorf("expected env value %q to be masked, got:\n%s", leak, result)
+		}
+	}
+}
+
+func TestHandleContainerInspect_EnvSectionShowValues(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("inspect mycontainer", inspectJSON, nil)
+
+	args := containerInspectArgs{Container: "mycontainer", Section: "env", ShowEnvValues: true}
+	result, err := handleContainerInspect(context.Background(), mock, args)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
 	if !strings.Contains(result, "NGINX_VERSION=1.25.0") {
 		t.Errorf("expected env var NGINX_VERSION, got:\n%s", result)
 	}
