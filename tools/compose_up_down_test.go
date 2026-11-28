@@ -108,6 +108,37 @@ func TestHandleComposeDown_RemoveVolumes(t *testing.T) {
 	}
 }
 
+func TestHandleComposeUp_WorkingDir(t *testing.T) {
+	mock := docker.NewMock()
+
+	key := "compose --project-directory /home/user/myproject -p myproject up -d web"
+	mock.On(key, "Creating myproject-web-1 ... done\n", nil)
+
+	args := composeUpArgs{
+		Project:    "myproject",
+		WorkingDir: "/home/user/myproject",
+		Services:   []string{"web"},
+	}
+
+	result, err := handleComposeUp(context.Background(), mock, args)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(result, "started") {
+		t.Errorf("expected 'started' in result, got: %s", result)
+	}
+	if !strings.Contains(result, "/home/user/myproject") {
+		t.Errorf("expected workdir in result, got: %s", result)
+	}
+	calls := mock.Calls()
+	if len(calls) != 1 {
+		t.Fatalf("expected exactly 1 docker call, got %d: %v", len(calls), calls)
+	}
+	if got := strings.Join(calls[0], " "); got != key {
+		t.Errorf("expected call %q, got %q", key, got)
+	}
+}
+
 func TestHandleComposeUp_ProjectNotFound(t *testing.T) {
 	mock := docker.NewMock()
 

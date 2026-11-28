@@ -11,8 +11,9 @@ import (
 )
 
 type composeUpArgs struct {
-	Project  string   `json:"project" jsonschema:"Compose project name"`
-	Services []string `json:"services,omitempty" jsonschema:"specific services to start (default: all)"`
+	Project    string   `json:"project" jsonschema:"Compose project name"`
+	Services   []string `json:"services,omitempty" jsonschema:"specific services to start (default: all)"`
+	WorkingDir string   `json:"working_dir,omitempty" jsonschema:"absolute path of the project directory containing the compose file. Use when the project has no containers (e.g. after compose_down). If set, the directory is not looked up from containers"`
 }
 
 type composeDownArgs struct {
@@ -66,9 +67,13 @@ func handleComposeUp(ctx context.Context, exec docker.Executor, args composeUpAr
 		return "", fmt.Errorf("project is required")
 	}
 
-	workDir, err := discoverWorkDir(ctx, exec, args.Project)
-	if err != nil {
-		return "", err
+	workDir := args.WorkingDir
+	if workDir == "" {
+		var err error
+		workDir, err = discoverWorkDir(ctx, exec, args.Project)
+		if err != nil {
+			return "", err
+		}
 	}
 
 	cmdArgs := []string{"compose", "--project-directory", workDir, "-p", args.Project, "up", "-d"}
