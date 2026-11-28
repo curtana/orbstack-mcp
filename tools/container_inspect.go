@@ -12,7 +12,7 @@ import (
 
 type containerInspectArgs struct {
 	Container string `json:"container" jsonschema:"container name or ID to inspect"`
-	Section   string `json:"section" jsonschema:"section to display: env ports volumes network all (default: all)"`
+	Section   string `json:"section,omitempty" jsonschema:"section to display: env ports volumes network all (default: all)"`
 }
 
 func handleContainerInspect(ctx context.Context, exec docker.Executor, args containerInspectArgs) (string, error) {

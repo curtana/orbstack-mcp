@@ -62,6 +62,10 @@ func discoverWorkDir(ctx context.Context, exec docker.Executor, project string) 
 }
 
 func handleComposeUp(ctx context.Context, exec docker.Executor, args composeUpArgs) (string, error) {
+	if args.Project == "" {
+		return "", fmt.Errorf("project is required")
+	}
+
 	workDir, err := discoverWorkDir(ctx, exec, args.Project)
 	if err != nil {
 		return "", err
@@ -79,6 +83,10 @@ func handleComposeUp(ctx context.Context, exec docker.Executor, args composeUpAr
 }
 
 func handleComposeDown(ctx context.Context, exec docker.Executor, args composeDownArgs) (string, error) {
+	if args.Project == "" {
+		return "", fmt.Errorf("project is required")
+	}
+
 	workDir, err := discoverWorkDir(ctx, exec, args.Project)
 	if err != nil {
 		return "", err

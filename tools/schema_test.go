@@ -1,0 +1,118 @@
+package tools
+
+import (
+	"context"
+	"encoding/json"
+	"sort"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/otsukatsuka/orbstack-mcp/docker"
+)
+
+func connectTestClient(t *testing.T, mock *docker.Mock) *mcp.ClientSession {
+	t.Helper()
+	ctx := context.Background()
+	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
+	RegisterAll(server, mock)
+
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	serverSession, err := server.Connect(ctx, serverTransport, nil)
+	if err != nil {
+		t.Fatalf("server connect: %v", err)
+	}
+	t.Cleanup(func() { serverSession.Close() })
+
+	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "0"}, nil)
+	session, err := client.Connect(ctx, clientTransport, nil)
+	if err != nil {
+		t.Fatalf("client connect: %v", err)
+	}
+	t.Cleanup(func() { session.Close() })
+	return session
+}
+
+func TestToolsList_Required(t *testing.T) {
+	want := map[string][]string{
+		"list_containers":   nil,
+		"get_logs":          {"container"},
+		"search_logs":       {"container", "pattern"},
+		"compose_logs":      {"project"},
+		"container_exec":    {"container", "command"},
+		"restart_service":   {"container"},
+		"container_stats":   nil,
+		"container_inspect": {"container"},
+		"container_health":  {"container"},
+		"log_diff":          {"container", "period1_start", "period1_end", "period2_start", "period2_end"},
+		"compose_up":        {"project"},
+		"compose_down":      {"project"},
+		"container_events":  nil,
+	}
+
+	session := connectTestClient(t, docker.NewMock())
+	res, err := session.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatalf("ListTools: %v", err)
+	}
+	if len(res.Tools) != len(want) {
+		t.Errorf("expected %d tools, got %d", len(want), len(res.Tools))
+	}
+
+	for _, tool := range res.Tools {
+		expected, ok := want[tool.Name]
+		if !ok {
+			t.Errorf("unexpected tool %q", tool.Name)
+			continue
+		}
+		raw, err := json.Marshal(tool.InputSchema)
+		if err != nil {
+			t.Fatalf("marshal schema of %s: %v", tool.Name, err)
+		}
+		var schema struct {
+			Required []string `json:"required"`
+		}
+		if err := json.Unmarshal(raw, &schema); err != nil {
+			t.Fatalf("unmarshal schema of %s: %v", tool.Name, err)
+		}
+		got := append([]string(nil), schema.Required...)
+		exp := append([]string(nil), expected...)
+		sort.Strings(got)
+		sort.Strings(exp)
+		if len(got) != len(exp) {
+			t.Errorf("%s: required = %v, want %v", tool.Name, got, exp)
+			continue
+		}
+		for i := range got {
+			if got[i] != exp[i] {
+				t.Errorf("%s: required = %v, want %v", tool.Name, got, exp)
+				break
+			}
+		}
+	}
+}
+
+func TestCallTool_OptionalArgsOmitted(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("stats --no-stream --format {{json .}}", `{"Container":"abc123","Name":"nginx","ID":"abc123def456","CPUPerc":"0.50%","MemUsage":"50MiB / 1GiB","MemPerc":"5.00%","NetIO":"1.2kB / 3.4kB","BlockIO":"10MB / 20MB","PIDs":"5"}`, nil)
+	mock.On("inspect mycontainer", inspectJSON, nil)
+
+	session := connectTestClient(t, mock)
+
+	cases := []struct {
+		name string
+		args map[string]any
+	}{
+		{"container_stats", map[string]any{}},
+		{"container_inspect", map[string]any{"container": "mycontainer"}},
+	}
+	for _, c := range cases {
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: c.name, Arguments: c.args})
+		if err != nil {
+			t.Errorf("%s: unexpected error: %v", c.name, err)
+			continue
+		}
+		if res.IsError {
+			t.Errorf("%s: unexpected IsError result: %+v", c.name, res.Content)
+		}
+	}
+}
