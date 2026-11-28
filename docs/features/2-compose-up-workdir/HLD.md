@@ -18,8 +18,8 @@ handleComposeUp
 `compose_down`은 흐름이 그대로이고, 컨테이너가 없을 때의 문장만 짧아진다.
 
 ## docker compose 동작 (docker compose v5.5.0)
-- 프로젝트 이름: `-p`가 가장 앞선다(`-p` > `COMPOSE_PROJECT_NAME` > 파일의 `name:` > 폴더 이름). Docker 문서 "Specify a project name"으로 확인. 그래서 `working_dir`의 compose 파일에 `name: q`가 있어도 `-p p`로 부르면 그 파일의 서비스를 `p` 프로젝트로 올린다. 다른 프로젝트(`q`)의 컨테이너는 건드리지 않는다.
-- compose 파일 찾기: `-f` 없이 `--project-directory <dir>`만 주면 그 폴더에서 찾는다. 스크래치 폴더에서 읽기 전용 `docker compose ps -a`로 확인했다(compose 파일이 없는 다른 폴더에서 실행).
+- 프로젝트 이름: `-p`가 가장 앞선다(`-p` > `COMPOSE_PROJECT_NAME` > 파일의 `name:` > 폴더 이름). Docker 문서 "Specify a project name"에 있고, 검증팀이 실제 실행으로도 확인했다(reviews/design-1.md). 그래서 `working_dir`의 compose 파일에 `name: q`가 있어도 `-p p`로 부르면 그 파일의 서비스를 `p` 프로젝트로 올린다. 다른 프로젝트(`q`)의 컨테이너는 건드리지 않는다.
+- compose 파일 찾기: `-f` 없이 `--project-directory <dir>`만 주면 그 폴더에서 찾기 시작해 없으면 부모 폴더로 올라가며 찾는다. compose 파일이 없는 하위 폴더를 주면 부모의 compose 파일을 쓰고, 컨테이너 라벨 `working_dir`에는 준 하위 폴더가 남는다(검증팀 실행 확인, reviews/design-1.md). 프로젝트 이름은 여전히 `-p`이므로 다른 프로젝트는 건드리지 않는다. 검사는 넣지 않는다. 스크래치 폴더에서 읽기 전용 `docker compose ps -a`로 확인했다(compose 파일이 없는 다른 폴더에서 실행).
   - compose 파일이 있는 폴더 → 성공(exit 0)
   - 빈 폴더, `-p` 없음 → `no configuration file provided: not found`(exit 1)
   - `ps`는 `-p`가 있으면 파일 없이도 성공하므로, 빈 폴더·없는 폴더에서 `up`이 어떻게 실패하는지는 실행해 보지 않았다(`up`은 실행 금지). 설정을 읽어야 하므로 위와 같은 오류로 실패할 것으로 본다. 어떤 오류든 그대로 돌려준다.
