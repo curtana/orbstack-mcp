@@ -161,3 +161,15 @@ func TestHandleComposeUp_DockerError(t *testing.T) {
 		t.Errorf("expected docker daemon error, got: %v", err)
 	}
 }
+
+func TestHandleComposeUp_EmptyProject(t *testing.T) {
+	mock := docker.NewMock()
+	_, err := handleComposeUp(context.Background(), mock, composeUpArgs{Project: ""})
+	assertRequiredError(t, mock, err, "project is required")
+}
+
+func TestHandleComposeDown_EmptyProject(t *testing.T) {
+	mock := docker.NewMock()
+	_, err := handleComposeDown(context.Background(), mock, composeDownArgs{Project: ""})
+	assertRequiredError(t, mock, err, "project is required")
+}

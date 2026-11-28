@@ -35,6 +35,22 @@ func countLines(text string) map[string]int {
 }
 
 func handleLogDiff(ctx context.Context, exec docker.Executor, args logDiffArgs) (string, error) {
+	if args.Container == "" {
+		return "", fmt.Errorf("container name or ID is required")
+	}
+	if args.Period1Start == "" {
+		return "", fmt.Errorf("period1_start is required")
+	}
+	if args.Period1End == "" {
+		return "", fmt.Errorf("period1_end is required")
+	}
+	if args.Period2Start == "" {
+		return "", fmt.Errorf("period2_start is required")
+	}
+	if args.Period2End == "" {
+		return "", fmt.Errorf("period2_end is required")
+	}
+
 	logs1, err := fetchLogs(ctx, exec, args.Container, args.Period1Start, args.Period1End)
 	if err != nil {
 		return "", fmt.Errorf("failed to fetch period 1 logs: %w", err)
