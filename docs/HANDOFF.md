@@ -3,7 +3,8 @@
 이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다.
 
 ## 지금 (2026-11-28)
-- 버전 0.1.0(`main.go`), 태그 없음. `main`은 upstream 커밋 그대로(0e71fb8)이고, `develop`에 #4·#1·#2·#3이 머지되어 있다(PR #5·#6·#7·#9).
+- 버전 v0.2.0. 태그 `v0.2.0` = `main` 63604b1(PR #11), `develop`에도 합침(PR #12). 바뀐 것과 확인 결과는 `docs/releases/v0.2.0.md`.
+- 운영 반영 끝: `~/.local/bin/orbstack-mcp`가 v0.2.0(짧은 확인: 도구 13개, `serverInfo.version` 0.2.0). 0.1.0 바이너리는 `~/.local/bin/orbstack-mcp.0.1.0`에 보관.
 - 저장소: `otsukatsuka/orbstack-mcp`의 포크 `curtana/orbstack-mcp`. 모듈 경로는 upstream 것(`github.com/otsukatsuka/orbstack-mcp`) 그대로다.
 - 운영: `~/.local/bin/orbstack-mcp` 바이너리 하나. Claude Code(`~/.claude.json`)와 Claude 데스크톱 설정이 이 경로를 stdio로 띄운다. 바꾼 뒤에는 클라이언트에서 서버를 다시 연결해야 한다.
 - 도구 13개(`compose_up`·`compose_down`이 따로). README·`CLAUDE.md`도 13개로 맞췄다(v0.2.0 0단계).
@@ -11,11 +12,10 @@
 - 일하는 법: `docs/process/TEAMS.md`(PM·설계·개발·검증·배포, Git Flow, 릴리스 전 문서 동기화, 작업 로그 `scripts/worklog.sh`, 확인 `scripts/release_check.sh`).
 
 ## 진행 중
-- 첫 릴리스 v0.2.0(배포팀). 0단계 문서 동기화 PR을 `develop`에 낸 상태다. 다음은 개인정보·보안 확인 → 무결성 검증 → `release/0.2.0`.
+- 브랜치·워크트리 정리는 사용자 동의 대기: `feature/v0.2.0-docs`, `release/0.2.0`, `chore/main-into-develop-0.2.0`(원격 브랜치와 워크트리).
 
 ## 다음 할 일
-- v0.2.0 릴리스를 마친다(`docs/releases/v0.2.0.md`).
-- 릴리스 뒤: #8 MCP Go SDK 올리기(v1.3.1 → v1.8.0).
+- #8 MCP Go SDK 올리기(v1.3.1 → v1.8.0).
 - 메모(이슈 아님):
   - 파괴적 도구에 MCP 어노테이션 없음.
   - `restart_service` 설명("or all containers in a Compose service")이 실제 동작(컨테이너 하나)과 다름.
