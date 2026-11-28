@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 12 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
+orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 13 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
 
 ## How We Work
 
@@ -30,7 +30,7 @@ Three-layer design:
 ```
 main.go → mcp.Server (stdio transport)
   ↓
-tools/  → 12 tool handlers + registration
+tools/  → 13 tool handlers + registration
   ↓
 docker/ → Executor interface (CLI impl + Mock for tests)
 ```
