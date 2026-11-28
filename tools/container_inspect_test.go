@@ -75,8 +75,32 @@ func TestHandleContainerInspect_AllSection(t *testing.T) {
 	if !strings.Contains(result, "abc123") {
 		t.Errorf("expected full inspect output to contain container ID, got:\n%s", result)
 	}
-	if !strings.Contains(result, "NGINX_VERSION") {
-		t.Errorf("expected full inspect output to contain env vars, got:\n%s", result)
+	for _, want := range []string{"NGINX_VERSION=***", `"MY_VAR=***"`, "/host/data"} {
+		if !strings.Contains(result, want) {
+			t.Errorf("expected full inspect output to contain %q, got:\n%s", want, result)
+		}
+	}
+	for _, leak := range []string{"1.25.0", "hello", "/usr/local/sbin"} {
+		if strings.Contains(result, leak) {
+			t.Errorf("expected env value %q to be masked, got:\n%s", leak, result)
+		}
+	}
+}
+
+func TestHandleContainerInspect_AllSectionShowValues(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("inspect mycontainer", inspectJSON, nil)
+
+	args := containerInspectArgs{Container: "mycontainer", Section: "all", ShowEnvValues: true}
+	result, err := handleContainerInspect(context.Background(), mock, args)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	for _, want := range []string{"NGINX_VERSION=1.25.0", "MY_VAR=hello"} {
+		if !strings.Contains(result, want) {
+			t.Errorf("expected full inspect output to contain %q, got:\n%s", want, result)
+		}
 	}
 }
 
@@ -184,6 +208,12 @@ func TestHandleContainerInspect_DefaultSection(t *testing.T) {
 
 	if !strings.Contains(result, "abc123") {
 		t.Errorf("expected default section (all) to contain container ID, got:\n%s", result)
+	}
+	if !strings.Contains(result, "MY_VAR=***") {
+		t.Errorf("expected default section (all) to contain masked MY_VAR, got:\n%s", result)
+	}
+	if strings.Contains(result, "hello") {
+		t.Errorf("expected default section (all) to mask env value, got:\n%s", result)
 	}
 }
 

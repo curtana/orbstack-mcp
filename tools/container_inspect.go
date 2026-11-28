@@ -53,7 +53,7 @@ func handleContainerInspect(ctx context.Context, exec docker.Executor, args cont
 	case "network":
 		return formatNetworkSection(data)
 	case "all":
-		return formatAllSection(out)
+		return formatAllSection(inspectData, args.ShowEnvValues)
 	default:
 		return "", fmt.Errorf("unknown section %q: must be one of env, ports, volumes, network, all", section)
 	}
@@ -253,15 +253,21 @@ func formatNetworkSection(data map[string]any) (string, error) {
 	return b.String(), nil
 }
 
-func formatAllSection(rawJSON string) (string, error) {
-	// Pretty-print the full inspect output
-	var data any
-	if err := json.Unmarshal([]byte(rawJSON), &data); err != nil {
-		return rawJSON, nil
+func formatAllSection(inspectData []map[string]any, showValues bool) (string, error) {
+	if !showValues {
+		for _, elem := range inspectData {
+			config, ok := getNestedMap(elem, "Config")
+			if !ok {
+				continue
+			}
+			if env, ok := config["Env"].([]any); ok {
+				config["Env"] = maskEnvList(env)
+			}
+		}
 	}
-	pretty, err := json.MarshalIndent(data, "", "  ")
+	pretty, err := json.MarshalIndent(inspectData, "", "  ")
 	if err != nil {
-		return rawJSON, nil
+		return "", fmt.Errorf("failed to format inspect JSON: %w", err)
 	}
 	return string(pretty), nil
 }
