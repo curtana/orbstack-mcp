@@ -99,7 +99,7 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 
 | Tool | Description |
 |------|-------------|
-| `compose_up` | Start a Compose project (auto-discovers working directory from containers). |
+| `compose_up` | Start a Compose project. Discovers the working directory from its containers, or takes `working_dir` when none remain (e.g. after `compose_down`). |
 | `compose_down` | Stop a Compose project with optional volume removal. |
 | `container_events` | Get container event history (start/stop/die/restart/OOM). |
 

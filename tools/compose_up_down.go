@@ -120,7 +120,7 @@ func handleComposeDown(ctx context.Context, exec docker.Executor, args composeDo
 func registerComposeUpDown(server *mcp.Server, exec docker.Executor) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "compose_up",
-		Description: "Start a Docker Compose project. Discovers the project's working directory from existing containers and runs docker compose up -d.",
+		Description: "Start a Docker Compose project with docker compose up -d. The working directory is taken from working_dir if given, otherwise discovered from the project's existing containers (pass working_dir when none remain, e.g. after compose_down).",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args composeUpArgs) (*mcp.CallToolResult, any, error) {
 		result, err := handleComposeUp(ctx, exec, args)
 		if err != nil {
