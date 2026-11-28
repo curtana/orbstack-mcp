@@ -6,13 +6,13 @@
 - 버전 0.1.0(`main.go`), 태그 없음. 저장소는 `otsukatsuka/orbstack-mcp`의 포크 `curtana/orbstack-mcp`이고, upstream 커밋 그대로다(0e71fb8).
 - 운영: `~/.local/bin/orbstack-mcp` 바이너리 하나. Claude Code(`~/.claude.json`)와 Claude 데스크톱 설정이 이 경로를 stdio로 띄운다. 바꾼 뒤에는 클라이언트에서 서버를 다시 연결해야 한다.
 - 도구 13개(`compose_up`·`compose_down`이 따로). README와 `CLAUDE.md`는 "12개"라고 쓴다. 첫 릴리스 0단계에서 맞춘다.
+- GitHub: Issues 켜짐, 기본 브랜치 `develop`(2026-11-28). 본 checkout은 `main`에 둔다.
 - 일하는 법: `docs/process/TEAMS.md`(PM·설계·개발·검증·배포, Git Flow, 릴리스 전 문서 동기화, 작업 로그 `scripts/worklog.sh`, 확인 `scripts/release_check.sh`).
 
 ## 진행 중
 - 없음.
 
 ## 다음 할 일
-- 사용자: GitHub에서 이 포크의 Issues를 켜고, `develop` 브랜치를 만들어 기본 브랜치로 둔다(TEAMS.md "브랜치와 GitHub").
 - 첫 이슈 후보(2026-11-28 코드 분석):
   - 스키마 필수 필드가 설명과 다름: `container_stats.container`, `container_inspect.section`이 필수로 나온다(`omitempty` 없음). 반대로 `restart_service`·`container_exec`·`log_diff`는 빈 값을 검사하지 않는다.
   - `compose_down` 뒤 `compose_up`이 항상 실패한다. 작업 폴더를 남은 컨테이너 라벨에서만 찾기 때문이다(`tools/compose_up_down.go` `discoverWorkDir`).
