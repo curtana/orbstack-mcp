@@ -275,7 +275,7 @@ func formatAllSection(inspectData []map[string]any, showValues bool) (string, er
 func registerContainerInspect(server *mcp.Server, exec docker.Executor) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "container_inspect",
-		Description: "Get detailed container information. Optionally filter by section: env, ports, volumes, network, or all (default).",
+		Description: "Get detailed container information. Optionally filter by section: env, ports, volumes, network, or all (default). Environment variable values are masked as KEY=*** unless show_env_values is true.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args containerInspectArgs) (*mcp.CallToolResult, any, error) {
 		result, err := handleContainerInspect(ctx, exec, args)
 		if err != nil {

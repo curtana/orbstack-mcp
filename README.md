@@ -91,7 +91,7 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 
 | Tool | Description |
 |------|-------------|
-| `container_inspect` | Get detailed container info with section filtering (env/ports/volumes/network/all). |
+| `container_inspect` | Get detailed container info with section filtering (env/ports/volumes/network/all). Env values are masked as `KEY=***` unless `show_env_values` is true. |
 | `container_health` | Get health check configuration and recent check results. |
 | `log_diff` | Compare logs between two time periods for regression debugging. |
 

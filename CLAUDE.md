@@ -56,5 +56,6 @@ All tools return text (not structured data). Errors are returned as `CallToolRes
 
 - **Docker commands use `exec.CommandContext` with explicit args** — no shell interpolation, safe from injection
 - **Compose project discovery**: Tools find working directories via `com.docker.compose.project.working_dir` container label; `compose_up` also accepts an explicit `working_dir` (used instead of discovery) so a project with no containers can be started
+- **Env values masked by default**: `container_inspect` shows `Config.Env` as `KEY=***` in the env and all sections (tool output goes to the LLM); `show_env_values: true` shows values
 - **`ExecCombined` for logs**: `docker logs` writes to stderr, so log-related tools use `ExecCombined`
 - **Mock keyed by joined args**: `docker.Mock` uses `strings.Join(args, " ")` as lookup key — test registrations must match exact arg strings

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/otsukatsuka/orbstack-mcp/docker"
 )
 
@@ -259,5 +260,35 @@ func TestMaskEnvEntry(t *testing.T) {
 		if got := maskEnvEntry(c.in); got != c.want {
 			t.Errorf("maskEnvEntry(%q) = %q, want %q", c.in, got, c.want)
 		}
+	}
+}
+
+func TestCallTool_ContainerInspectMasksByDefault(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("inspect mycontainer", inspectJSON, nil)
+	session := connectTestClient(t, mock)
+
+	res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+		Name:      "container_inspect",
+		Arguments: map[string]any{"container": "mycontainer", "section": "env"},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.IsError {
+		t.Fatalf("unexpected IsError result: %+v", res.Content)
+	}
+	if len(res.Content) == 0 {
+		t.Fatal("expected content, got none")
+	}
+	text, ok := res.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatalf("expected *mcp.TextContent, got %T", res.Content[0])
+	}
+	if !strings.Contains(text.Text, "MY_VAR=***") {
+		t.Errorf("expected masked MY_VAR, got:\n%s", text.Text)
+	}
+	if strings.Contains(text.Text, "hello") {
+		t.Errorf("expected env value to be masked, got:\n%s", text.Text)
 	}
 }
