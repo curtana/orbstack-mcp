@@ -103,3 +103,9 @@ func TestHandleComposeLogs_WithOptions(t *testing.T) {
 		t.Errorf("expected timestamped log line, got: %s", result)
 	}
 }
+
+func TestHandleComposeLogs_EmptyProject(t *testing.T) {
+	mock := docker.NewMock()
+	_, err := handleComposeLogs(context.Background(), mock, composeLogsArgs{Project: ""})
+	assertRequiredError(t, mock, err, "project is required")
+}

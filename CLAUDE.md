@@ -4,7 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 12 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
+orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 13 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
+
+## How We Work
+
+Follow `docs/process/TEAMS.md` (in Korean): PM session + `designer`/`developer`/`verifier`/`deployer` agents in `.claude/agents/`, Git Flow (`feature/<issue>-<name>` → `develop` → `release/X.Y.Z` → `main`), feature docs under `docs/features/<issue>-<name>/`, work logs via `scripts/worklog.sh`, pre-release check `scripts/release_check.sh`. Start from `docs/HANDOFF.md`. This repo is a fork: always pass `--repo curtana/orbstack-mcp` to `gh`. Production is the binary at `~/.local/bin/orbstack-mcp`.
+
+Full check (all teams): `test -z "$(gofmt -l .)" && go vet ./... && go test ./...`
 
 ## Build & Test Commands
 
@@ -24,7 +30,7 @@ Three-layer design:
 ```
 main.go → mcp.Server (stdio transport)
   ↓
-tools/  → 12 tool handlers + registration
+tools/  → 13 tool handlers + registration
   ↓
 docker/ → Executor interface (CLI impl + Mock for tests)
 ```
@@ -49,6 +55,7 @@ All tools return text (not structured data). Errors are returned as `CallToolRes
 ## Key Design Decisions
 
 - **Docker commands use `exec.CommandContext` with explicit args** — no shell interpolation, safe from injection
-- **Compose project discovery**: Tools find working directories via `com.docker.compose.project.working_dir` container label
+- **Compose project discovery**: Tools find working directories via `com.docker.compose.project.working_dir` container label; `compose_up` also accepts an explicit `working_dir` (used instead of discovery) so a project with no containers can be started
+- **Env values masked by default**: `container_inspect` shows `Config.Env` as `KEY=***` in the env and all sections (tool output goes to the LLM); `show_env_values: true` shows values
 - **`ExecCombined` for logs**: `docker logs` writes to stderr, so log-related tools use `ExecCombined`
 - **Mock keyed by joined args**: `docker.Mock` uses `strings.Join(args, " ")` as lookup key — test registrations must match exact arg strings

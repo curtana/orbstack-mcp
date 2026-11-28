@@ -30,3 +30,9 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Work logs (docs/process/TEAMS.md "작업 로그")
+logs/
+
+# Built binary
+/orbstack-mcp

@@ -84,3 +84,15 @@ func TestHandleContainerExec_ContainerNotFound(t *testing.T) {
 		t.Errorf("expected 'exec failed' error, got: %v", err)
 	}
 }
+
+func TestHandleContainerExec_EmptyContainer(t *testing.T) {
+	mock := docker.NewMock()
+	_, err := handleContainerExec(context.Background(), mock, containerExecArgs{Container: "", Command: "ls"})
+	assertRequiredError(t, mock, err, "container name or ID is required")
+}
+
+func TestHandleContainerExec_EmptyCommand(t *testing.T) {
+	mock := docker.NewMock()
+	_, err := handleContainerExec(context.Background(), mock, containerExecArgs{Container: "myapp", Command: ""})
+	assertRequiredError(t, mock, err, "command is required")
+}

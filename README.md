@@ -6,7 +6,7 @@ Built with Go using the [official MCP Go SDK](https://github.com/modelcontextpro
 
 ## Features
 
-- **12 tools** for comprehensive container management
+- **13 tools** for comprehensive container management
 - Works with OrbStack's Docker runtime out of the box
 - Compose project awareness (grouping, project-level operations)
 - Safe execution: no shell injection, commands run via `exec.CommandContext`
@@ -14,35 +14,31 @@ Built with Go using the [official MCP Go SDK](https://github.com/modelcontextpro
 
 ## Installation
 
-```bash
-go install github.com/otsukatsuka/orbstack-mcp@latest
-```
-
-Or build from source:
+This repository is a fork of [otsukatsuka/orbstack-mcp](https://github.com/otsukatsuka/orbstack-mcp). Build it from source:
 
 ```bash
-git clone https://github.com/otsukatsuka/orbstack-mcp.git
+git clone https://github.com/curtana/orbstack-mcp.git
 cd orbstack-mcp
-go build -o orbstack-mcp .
+go build -o ~/.local/bin/orbstack-mcp .
 ```
+
+The module path is still upstream's (`github.com/otsukatsuka/orbstack-mcp`), so `go install github.com/otsukatsuka/orbstack-mcp@latest` installs the upstream code, without this fork's changes.
 
 ## Configuration
 
+Point the MCP client at the built binary (stdio transport). After replacing the binary, reconnect the server in the client (Claude Code: `/mcp`; Claude Desktop: restart the app).
+
 ### Claude Code
 
-Add to your Claude Code MCP settings (`~/.claude/claude_desktop_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "orbstack": {
-      "command": "orbstack-mcp"
-    }
-  }
-}
+```bash
+claude mcp add --scope user orbstack -- ~/.local/bin/orbstack-mcp
 ```
 
-Or if built from source:
+This writes the server to `~/.claude.json`. For a single project, use a `.mcp.json` file in the project root with the same `mcpServers` entry as below.
+
+### Claude Desktop
+
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
 ```json
 {
@@ -91,7 +87,7 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 
 | Tool | Description |
 |------|-------------|
-| `container_inspect` | Get detailed container info with section filtering (env/ports/volumes/network/all). |
+| `container_inspect` | Get detailed container info with section filtering (env/ports/volumes/network/all). Env values are masked as `KEY=***` unless `show_env_values` is true. |
 | `container_health` | Get health check configuration and recent check results. |
 | `log_diff` | Compare logs between two time periods for regression debugging. |
 
@@ -99,15 +95,33 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 
 | Tool | Description |
 |------|-------------|
-| `compose_up` | Start a Compose project (auto-discovers working directory from containers). |
+| `compose_up` | Start a Compose project. Discovers the working directory from its containers, or takes `working_dir` when none remain (e.g. after `compose_down`). |
 | `compose_down` | Stop a Compose project with optional volume removal. |
 | `container_events` | Get container event history (start/stop/die/restart/OOM). |
+
+### Arguments
+
+| Tool | Required | Optional (default) |
+|------|----------|--------------------|
+| `list_containers` | — | `all` (true: include stopped), `project` |
+| `get_logs` | `container` | `tail` (100), `since`, `until`, `timestamps` (false) |
+| `search_logs` | `container`, `pattern` | `tail` (1000 lines fetched before filtering), `since`, `timestamps` (false), `context_lines` (0) |
+| `compose_logs` | `project` | `tail` (100), `since`, `timestamps` (false) |
+| `container_exec` | `container`, `command` | `user`, `workdir` |
+| `restart_service` | `container` | `timeout` (10 seconds) |
+| `container_stats` | — | `container` (empty: all running containers) |
+| `container_inspect` | `container` | `section` (all), `show_env_values` (false) |
+| `container_health` | `container` | — |
+| `log_diff` | `container`, `period1_start`, `period1_end`, `period2_start`, `period2_end` | — |
+| `compose_up` | `project` | `services` (all), `working_dir` (discovered from containers) |
+| `compose_down` | `project` | `remove_volumes` (false) |
+| `container_events` | — | `container`, `since` (1h), `until` (0s), `event_type` |
 
 ## Development
 
 ### Prerequisites
 
-- Go 1.24+
+- Go 1.25+ (`go.mod`)
 - Docker (via OrbStack)
 
 ### Run tests

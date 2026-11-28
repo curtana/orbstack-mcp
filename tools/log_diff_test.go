@@ -173,3 +173,27 @@ func TestHandleLogDiff_DockerError(t *testing.T) {
 		t.Errorf("expected error mentioning 'period 1', got: %v", err)
 	}
 }
+
+func TestHandleLogDiff_EmptyArgs(t *testing.T) {
+	full := logDiffArgs{Container: "myapp", Period1Start: "2h", Period1End: "1h", Period2Start: "1h", Period2End: "now"}
+	cases := []struct {
+		name  string
+		blank func(a *logDiffArgs)
+		want  string
+	}{
+		{"container", func(a *logDiffArgs) { a.Container = "" }, "container name or ID is required"},
+		{"period1_start", func(a *logDiffArgs) { a.Period1Start = "" }, "period1_start is required"},
+		{"period1_end", func(a *logDiffArgs) { a.Period1End = "" }, "period1_end is required"},
+		{"period2_start", func(a *logDiffArgs) { a.Period2Start = "" }, "period2_start is required"},
+		{"period2_end", func(a *logDiffArgs) { a.Period2End = "" }, "period2_end is required"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			mock := docker.NewMock()
+			args := full
+			c.blank(&args)
+			_, err := handleLogDiff(context.Background(), mock, args)
+			assertRequiredError(t, mock, err, c.want)
+		})
+	}
+}

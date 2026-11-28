@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -11,14 +12,18 @@ import (
 )
 
 type composeUpArgs struct {
-	Project  string   `json:"project" jsonschema:"Compose project name"`
-	Services []string `json:"services,omitempty" jsonschema:"specific services to start (default: all)"`
+	Project    string   `json:"project" jsonschema:"Compose project name"`
+	Services   []string `json:"services,omitempty" jsonschema:"specific services to start (default: all)"`
+	WorkingDir string   `json:"working_dir,omitempty" jsonschema:"absolute path of the project directory containing the compose file. Use when the project has no containers (e.g. after compose_down). If set, the directory is not looked up from containers"`
 }
 
 type composeDownArgs struct {
 	Project       string `json:"project" jsonschema:"Compose project name"`
 	RemoveVolumes bool   `json:"remove_volumes,omitempty" jsonschema:"remove named volumes declared in the volumes section (default: false)"`
 }
+
+// errNoProjectContainers is returned (wrapped) by discoverWorkDir when the project has no containers.
+var errNoProjectContainers = errors.New("no containers found")
 
 // composeProjectContainer holds the minimal fields we need from docker ps JSON output
 // when discovering a Compose project's working directory.
@@ -37,7 +42,7 @@ func discoverWorkDir(ctx context.Context, exec docker.Executor, project string) 
 
 	psOutput = strings.TrimSpace(psOutput)
 	if psOutput == "" {
-		return "", fmt.Errorf("no containers found for project %q: cannot determine working directory. Start the project manually first or specify the compose file path", project)
+		return "", fmt.Errorf("%w for project %q: cannot determine working directory", errNoProjectContainers, project)
 	}
 
 	// Parse the first container to get its ID.
@@ -62,9 +67,20 @@ func discoverWorkDir(ctx context.Context, exec docker.Executor, project string) 
 }
 
 func handleComposeUp(ctx context.Context, exec docker.Executor, args composeUpArgs) (string, error) {
-	workDir, err := discoverWorkDir(ctx, exec, args.Project)
-	if err != nil {
-		return "", err
+	if args.Project == "" {
+		return "", fmt.Errorf("project is required")
+	}
+
+	workDir := args.WorkingDir
+	if workDir == "" {
+		var err error
+		workDir, err = discoverWorkDir(ctx, exec, args.Project)
+		if err != nil {
+			if errors.Is(err, errNoProjectContainers) {
+				return "", fmt.Errorf("%w; pass working_dir (absolute path of the directory containing the compose file) to start it", err)
+			}
+			return "", err
+		}
 	}
 
 	cmdArgs := []string{"compose", "--project-directory", workDir, "-p", args.Project, "up", "-d"}
@@ -79,6 +95,10 @@ func handleComposeUp(ctx context.Context, exec docker.Executor, args composeUpAr
 }
 
 func handleComposeDown(ctx context.Context, exec docker.Executor, args composeDownArgs) (string, error) {
+	if args.Project == "" {
+		return "", fmt.Errorf("project is required")
+	}
+
 	workDir, err := discoverWorkDir(ctx, exec, args.Project)
 	if err != nil {
 		return "", err
@@ -100,7 +120,7 @@ func handleComposeDown(ctx context.Context, exec docker.Executor, args composeDo
 func registerComposeUpDown(server *mcp.Server, exec docker.Executor) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "compose_up",
-		Description: "Start a Docker Compose project. Discovers the project's working directory from existing containers and runs docker compose up -d.",
+		Description: "Start a Docker Compose project with docker compose up -d. The working directory is taken from working_dir if given, otherwise discovered from the project's existing containers (pass working_dir when none remain, e.g. after compose_down).",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args composeUpArgs) (*mcp.CallToolResult, any, error) {
 		result, err := handleComposeUp(ctx, exec, args)
 		if err != nil {

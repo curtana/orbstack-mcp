@@ -63,6 +63,10 @@ func parseComposeLogContainers(output string) ([]composeLogContainer, error) {
 }
 
 func handleComposeLogs(ctx context.Context, exec docker.Executor, args composeLogsArgs) (string, error) {
+	if args.Project == "" {
+		return "", fmt.Errorf("project is required")
+	}
+
 	// Find containers belonging to the Compose project.
 	psOutput, err := exec.Exec(ctx, "ps", "-a", "--format", "{{json .}}", "--filter", "label=com.docker.compose.project="+args.Project)
 	if err != nil {

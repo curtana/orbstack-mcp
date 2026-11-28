@@ -16,6 +16,13 @@ type containerExecArgs struct {
 }
 
 func handleContainerExec(ctx context.Context, exec docker.Executor, args containerExecArgs) (string, error) {
+	if args.Container == "" {
+		return "", fmt.Errorf("container name or ID is required")
+	}
+	if args.Command == "" {
+		return "", fmt.Errorf("command is required")
+	}
+
 	dockerArgs := []string{"exec"}
 
 	if args.User != "" {

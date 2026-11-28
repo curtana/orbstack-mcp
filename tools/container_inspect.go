@@ -11,8 +11,9 @@ import (
 )
 
 type containerInspectArgs struct {
-	Container string `json:"container" jsonschema:"container name or ID to inspect"`
-	Section   string `json:"section" jsonschema:"section to display: env ports volumes network all (default: all)"`
+	Container     string `json:"container" jsonschema:"container name or ID to inspect"`
+	Section       string `json:"section,omitempty" jsonschema:"section to display: env ports volumes network all (default: all)"`
+	ShowEnvValues bool   `json:"show_env_values,omitempty" jsonschema:"show environment variable values in the env and all sections (default: false, values are masked as KEY=*** because they may contain secrets)"`
 }
 
 func handleContainerInspect(ctx context.Context, exec docker.Executor, args containerInspectArgs) (string, error) {
@@ -44,7 +45,7 @@ func handleContainerInspect(ctx context.Context, exec docker.Executor, args cont
 
 	switch section {
 	case "env":
-		return formatEnvSection(data)
+		return formatEnvSection(data, args.ShowEnvValues)
 	case "ports":
 		return formatPortsSection(data)
 	case "volumes":
@@ -52,7 +53,7 @@ func handleContainerInspect(ctx context.Context, exec docker.Executor, args cont
 	case "network":
 		return formatNetworkSection(data)
 	case "all":
-		return formatAllSection(out)
+		return formatAllSection(inspectData, args.ShowEnvValues)
 	default:
 		return "", fmt.Errorf("unknown section %q: must be one of env, ports, volumes, network, all", section)
 	}
@@ -74,7 +75,32 @@ func getNestedMap(data map[string]any, keys ...string) (map[string]any, bool) {
 	return current, true
 }
 
-func formatEnvSection(data map[string]any) (string, error) {
+// envMask replaces environment variable values when show_env_values is false.
+const envMask = "***"
+
+// maskEnvEntry turns "KEY=VALUE" into "KEY=***". Entries without "=" have no value and are returned unchanged.
+func maskEnvEntry(entry string) string {
+	key, _, found := strings.Cut(entry, "=")
+	if !found {
+		return entry
+	}
+	return key + "=" + envMask
+}
+
+// maskEnvList returns a copy of a Config.Env list with string entries masked. Other entries are kept.
+func maskEnvList(env []any) []any {
+	masked := make([]any, len(env))
+	for i, e := range env {
+		if s, ok := e.(string); ok {
+			masked[i] = maskEnvEntry(s)
+		} else {
+			masked[i] = e
+		}
+	}
+	return masked
+}
+
+func formatEnvSection(data map[string]any, showValues bool) (string, error) {
 	config, ok := getNestedMap(data, "Config")
 	if !ok {
 		return "No Config section found.", nil
@@ -94,6 +120,9 @@ func formatEnvSection(data map[string]any) (string, error) {
 	b.WriteString("Environment Variables:\n")
 	for _, e := range envSlice {
 		if s, ok := e.(string); ok {
+			if !showValues {
+				s = maskEnvEntry(s)
+			}
 			b.WriteString(fmt.Sprintf("  %s\n", s))
 		}
 	}
@@ -224,15 +253,21 @@ func formatNetworkSection(data map[string]any) (string, error) {
 	return b.String(), nil
 }
 
-func formatAllSection(rawJSON string) (string, error) {
-	// Pretty-print the full inspect output
-	var data any
-	if err := json.Unmarshal([]byte(rawJSON), &data); err != nil {
-		return rawJSON, nil
+func formatAllSection(inspectData []map[string]any, showValues bool) (string, error) {
+	if !showValues {
+		for _, elem := range inspectData {
+			config, ok := getNestedMap(elem, "Config")
+			if !ok {
+				continue
+			}
+			if env, ok := config["Env"].([]any); ok {
+				config["Env"] = maskEnvList(env)
+			}
+		}
 	}
-	pretty, err := json.MarshalIndent(data, "", "  ")
+	pretty, err := json.MarshalIndent(inspectData, "", "  ")
 	if err != nil {
-		return rawJSON, nil
+		return "", fmt.Errorf("failed to format inspect JSON: %w", err)
 	}
 	return string(pretty), nil
 }
@@ -240,7 +275,7 @@ func formatAllSection(rawJSON string) (string, error) {
 func registerContainerInspect(server *mcp.Server, exec docker.Executor) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "container_inspect",
-		Description: "Get detailed container information. Optionally filter by section: env, ports, volumes, network, or all (default).",
+		Description: "Get detailed container information. Optionally filter by section: env, ports, volumes, network, or all (default). Environment variable values are masked as KEY=*** unless show_env_values is true.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args containerInspectArgs) (*mcp.CallToolResult, any, error) {
 		result, err := handleContainerInspect(ctx, exec, args)
 		if err != nil {

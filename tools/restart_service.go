@@ -14,6 +14,10 @@ type restartServiceArgs struct {
 }
 
 func handleRestartService(ctx context.Context, exec docker.Executor, args restartServiceArgs) (string, error) {
+	if args.Container == "" {
+		return "", fmt.Errorf("container name or ID is required")
+	}
+
 	timeout := args.Timeout
 	if timeout <= 0 {
 		timeout = 10
