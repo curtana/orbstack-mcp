@@ -74,6 +74,31 @@ func getNestedMap(data map[string]any, keys ...string) (map[string]any, bool) {
 	return current, true
 }
 
+// envMask replaces environment variable values when show_env_values is false.
+const envMask = "***"
+
+// maskEnvEntry turns "KEY=VALUE" into "KEY=***". Entries without "=" have no value and are returned unchanged.
+func maskEnvEntry(entry string) string {
+	key, _, found := strings.Cut(entry, "=")
+	if !found {
+		return entry
+	}
+	return key + "=" + envMask
+}
+
+// maskEnvList returns a copy of a Config.Env list with string entries masked. Other entries are kept.
+func maskEnvList(env []any) []any {
+	masked := make([]any, len(env))
+	for i, e := range env {
+		if s, ok := e.(string); ok {
+			masked[i] = maskEnvEntry(s)
+		} else {
+			masked[i] = e
+		}
+	}
+	return masked
+}
+
 func formatEnvSection(data map[string]any) (string, error) {
 	config, ok := getNestedMap(data, "Config")
 	if !ok {

@@ -193,3 +193,19 @@ func TestHandleContainerInspect_EmptyContainer(t *testing.T) {
 		t.Errorf("expected error about required container, got: %v", err)
 	}
 }
+
+func TestMaskEnvEntry(t *testing.T) {
+	cases := []struct {
+		in, want string
+	}{
+		{"DB_PASSWORD=s3cret", "DB_PASSWORD=***"},
+		{"EMPTY=", "EMPTY=***"},
+		{"OPTS=a=b", "OPTS=***"},
+		{"NOEQ", "NOEQ"},
+	}
+	for _, c := range cases {
+		if got := maskEnvEntry(c.in); got != c.want {
+			t.Errorf("maskEnvEntry(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
