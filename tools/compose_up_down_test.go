@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -155,6 +156,12 @@ func TestHandleComposeUp_ProjectNotFound(t *testing.T) {
 	if !strings.Contains(err.Error(), "no containers found") {
 		t.Errorf("expected 'no containers found' error, got: %v", err)
 	}
+	if !strings.Contains(err.Error(), "working_dir") {
+		t.Errorf("expected 'working_dir' hint in error, got: %v", err)
+	}
+	if !errors.Is(err, errNoProjectContainers) {
+		t.Errorf("expected errors.Is(err, errNoProjectContainers), got: %v", err)
+	}
 }
 
 func TestHandleComposeDown_ProjectNotFound(t *testing.T) {
@@ -172,6 +179,9 @@ func TestHandleComposeDown_ProjectNotFound(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "no containers found") {
 		t.Errorf("expected 'no containers found' error, got: %v", err)
+	}
+	if strings.Contains(err.Error(), "working_dir") {
+		t.Errorf("expected no 'working_dir' hint in compose_down error, got: %v", err)
 	}
 }
 

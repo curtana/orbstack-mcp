@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -21,6 +22,9 @@ type composeDownArgs struct {
 	RemoveVolumes bool   `json:"remove_volumes,omitempty" jsonschema:"remove named volumes declared in the volumes section (default: false)"`
 }
 
+// errNoProjectContainers is returned (wrapped) by discoverWorkDir when the project has no containers.
+var errNoProjectContainers = errors.New("no containers found")
+
 // composeProjectContainer holds the minimal fields we need from docker ps JSON output
 // when discovering a Compose project's working directory.
 type composeProjectContainer struct {
@@ -38,7 +42,7 @@ func discoverWorkDir(ctx context.Context, exec docker.Executor, project string) 
 
 	psOutput = strings.TrimSpace(psOutput)
 	if psOutput == "" {
-		return "", fmt.Errorf("no containers found for project %q: cannot determine working directory. Start the project manually first or specify the compose file path", project)
+		return "", fmt.Errorf("%w for project %q: cannot determine working directory", errNoProjectContainers, project)
 	}
 
 	// Parse the first container to get its ID.
@@ -72,6 +76,9 @@ func handleComposeUp(ctx context.Context, exec docker.Executor, args composeUpAr
 		var err error
 		workDir, err = discoverWorkDir(ctx, exec, args.Project)
 		if err != nil {
+			if errors.Is(err, errNoProjectContainers) {
+				return "", fmt.Errorf("%w; pass working_dir (absolute path of the directory containing the compose file) to start it", err)
+			}
 			return "", err
 		}
 	}
