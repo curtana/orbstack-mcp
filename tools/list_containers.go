@@ -126,7 +126,7 @@ func registerListContainers(server *mcp.Server, exec docker.Executor) {
 		Name:        "list_containers",
 		Description: "List Docker containers, grouped by Compose project. Shows container name, image, state, and status.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args listContainersArgs) (*mcp.CallToolResult, any, error) {
-			// All defaults to true when nil (not provided by client).
+		// All defaults to true when nil (not provided by client).
 		result, err := handleListContainers(ctx, exec, args)
 		if err != nil {
 			return &mcp.CallToolResult{

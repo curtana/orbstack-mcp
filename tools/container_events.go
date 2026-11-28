@@ -19,12 +19,12 @@ type containerEventsArgs struct {
 
 // dockerEvent represents the JSON output of docker events.
 type dockerEvent struct {
-	Status   string            `json:"status"`
-	Action   string            `json:"Action"`
-	Type     string            `json:"Type"`
-	Actor    dockerEventActor  `json:"Actor"`
-	Time     int64             `json:"time"`
-	TimeNano string            `json:"timeNano"`
+	Status   string           `json:"status"`
+	Action   string           `json:"Action"`
+	Type     string           `json:"Type"`
+	Actor    dockerEventActor `json:"Actor"`
+	Time     int64            `json:"time"`
+	TimeNano string           `json:"timeNano"`
 }
 
 type dockerEventActor struct {
