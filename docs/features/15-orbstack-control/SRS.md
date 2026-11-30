@@ -43,6 +43,7 @@ AI 클라이언트가 하게 되는 일:
   - `restart`: `docker compose --project-directory <dir> -p <project> restart --no-deps <service>`
   - `--no-deps`가 없으면 `up`은 그 서비스가 기대는 서비스까지 올리고, `restart`는 그 서비스에 기대는 서비스까지 다시 시작한다(HLD). 그래서 둘 다 `--no-deps`를 붙인다(열린 질문 3).
 - FR-C5 compose 출력(stdout+stderr)을 결과 뒤에 붙인다(`compose_up`과 같음).
+- FR-C6 도구 설명에 `up`은 기대는 서비스를 올리지 않아 그 서비스가 멈춰 있으면 못 뜰 수 있고, 그때는 그것도 `up`하거나 `compose_up`을 쓰라고 적는다(열린 질문 3 답).
 
 ### 공통
 - FR-1 네 도구 모두 args → `handleXxx` → `registerXxx` 패턴, 텍스트 결과, 오류는 `IsError`.
@@ -51,7 +52,7 @@ AI 클라이언트가 하게 되는 일:
 
 ## 비기능 요구
 - 비밀: 새 출력에 컨테이너 환경 변수 값이 실리는 길은 없다. 출력에 실리는 것은 OrbStack 상태·버전·커밋 해시, 머신 이름, 디스크 사용량, 컨테이너 이름, compose 진행 문장과 프로젝트 폴더 절대 경로(지금 `compose_up`·`compose_down`과 같음)다. 그래서 사용자 결정이 필요한 비밀 항목은 없다.
-- 시험: `docker.Mock` 단위 테스트(orbctl도 Mock 하나로)와 짧은 실제 확인. 실제 확인에서 상태를 바꾸는 것은 일회용 컨테이너·프로젝트(`omcp-verify-15-…`)에만 한다.
+- 시험: `docker.Mock` 단위 테스트(orbctl도 Mock 하나로)와 짧은 실제 확인. 실제 확인에서 상태를 바꾸는 것은 일회용 컨테이너·프로젝트(`omcp-verify-15-…`)에만 한다. 이미지는 Docker 공식 `alpine:3.20`만 쓴다(미리 `docker pull alpine:3.20`, 실행은 `--pull never`). 사용자 앱 이미지는 쓰지 않는다(PM 결정).
 
 ## 범위 밖
 - `rm`, `prune`, `kill`, `run`, `orbctl reset`·`delete`·`config` 변경, `orbctl start`·`stop`·`restart`(OrbStack·머신).
@@ -68,13 +69,16 @@ AI 클라이언트가 하게 되는 일:
 - AC-5 README(도구 수·표·인자 표), `CLAUDE.md`(도구 수, `docker/` 설명, Key Design Decisions)가 새 동작과 맞는다. 전체 확인 명령이 통과한다.
 - AC-6 짧은 실제 확인: `orbstack_status`가 이 Mac에서 `Running`과 df 표를 돌려준다. 일회용 컨테이너로 `container_stop`→`container_start`가 동작한다. 일회용 compose 프로젝트(서비스 2개, 한쪽이 다른 쪽에 `depends_on`)에서 `compose_service`의 세 action이 지정한 서비스만 바꾼다.
 
-## 열린 질문 (사용자 결정 필요, QUESTIONS.md에도 적음)
+## 열린 질문 (결정됨: 3건 모두 (가), PM 결정 2026-12-01, QUESTIONS.md)
 1. **OrbStack이 꺼져 있을 때 `orbstack_status`가 오류(IsError)를 돌려도 되는가.**
    - (가) 그대로 오류로 둔다. 오류 문장에 `Stopped`·`Starting`이 들어가 LLM이 상태를 안다. 뒤 명령(`orbctl list` 등)을 부르지 않으므로 그 명령이 OrbStack을 깨울지 따질 필요도 없다. **추천, 설계는 이것으로 썼다.**
    - (나) 종료 코드 1·2를 상태로 읽어 정상 결과(`Status: Stopped`)로 낸다. 종료 코드 해석 코드와 `Executor`가 실패 때도 출력을 돌려주는 변경이 필요하다.
+   - **답: (가)** 오류로 둔다(PM 결정).
 2. **`container_stop`에 대기 시간(`timeout`) 인자를 둘 것인가.**
    - (가) 두지 않는다. docker 기본 10초. 요청 범위가 "start/stop"이다. **추천, 설계는 이것으로 썼다.**
    - (나) `restart_service`처럼 `timeout`(선택, 기본 10)을 둔다.
+   - **답: (가)** 두지 않는다(PM 결정).
 3. **`compose_service`의 `up`·`restart`에 `--no-deps`를 붙여 지정한 서비스만 바꾸는가.**
    - (가) 붙인다. 이슈의 "지정한 서비스만 바꾼다"를 그대로 따른다. 대신 기대는 서비스가 멈춰 있으면 `up`한 서비스가 제대로 못 뜰 수 있다(그때는 그 서비스도 `up`하거나 `compose_up`을 쓴다). **추천, 설계는 이것으로 썼다.**
    - (나) 붙이지 않는다. compose 기본 동작대로 `up`은 기대는 서비스를, `restart`는 기대는 쪽 서비스를 함께 바꾼다.
+   - **답: (가)** 붙인다(PM 결정). 기대는 서비스가 멈춰 있으면 못 뜰 수 있다는 점은 `compose_service` 도구 설명과 README에 적는다(LLD §5·§8).

@@ -134,7 +134,7 @@ if workDir == "" {
 
 - `exec.ExecCombined`(compose 진행 문장은 stderr). 실패 → `fmt.Errorf("compose %s failed: %w", args.Action, err)`.
 - 성공 결과: `fmt.Sprintf("Compose service %q in project %q: %s done (workdir: %s)\n%s", service, project, action, workDir, output)`.
-- Description: `Run up, stop or restart on one service of a Docker Compose project. Only the given service is changed (up and restart use --no-deps). The working directory is taken from working_dir if given, otherwise discovered from the project's existing containers.`
+- Description: `Run up, stop or restart on one service of a Docker Compose project. Only the given service is changed (up and restart use --no-deps). The working directory is taken from working_dir if given, otherwise discovered from the project's existing containers. up does not start the services it depends on; if they are stopped the service may fail to start, so up them too or use compose_up.`
 
 ## 6. 오류 처리 요약
 모든 새 핸들러는 Go `error`를 돌려주고, 등록 콜백이 기존 도구처럼 `CallToolResult{Content: TextContent(err.Error()), IsError: true}`로 바꾼다. 재시도·사전 확인은 없다. `orbctl`이 없으면 `orbctl status failed: orbctl status: exec: "orbctl": executable file not found in $PATH: `처럼 나온다.
@@ -188,7 +188,7 @@ mock.On(`inspect --format {{index .Config.Labels "com.docker.compose.project.wor
     |------|-------------|
     | `container_start` | Start one stopped container (`docker start`). |
     | `container_stop` | Stop one running container (`docker stop`, default 10s timeout). |
-    | `compose_service` | `up`, `stop` or `restart` one service of a Compose project. Only that service changes (`--no-deps` for up/restart). Working directory as in `compose_up`. |
+    | `compose_service` | `up`, `stop` or `restart` one service of a Compose project. Only that service changes (`--no-deps` for up/restart). `up` does not start the services it depends on (up them too or use `compose_up`). Working directory as in `compose_up`. |
 
     ### OrbStack
 

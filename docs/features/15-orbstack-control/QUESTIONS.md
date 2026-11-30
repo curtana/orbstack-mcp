@@ -16,3 +16,7 @@
 - 누가 · 언제: 설계팀, 2026-12-01
 - 추천: (가) 붙인다. 기대는 서비스가 멈춰 있으면 `up`한 서비스가 제대로 못 뜰 수 있다.
 - 답: (가) --no-deps를 붙인다. PM 결정. 이슈 범위가 "지정한 서비스만 바꾼다"이다. 기대는 서비스가 멈춰 있어 못 뜨는 경우는 도구 설명에 적는다.
+
+## 설계 변경 기록
+- 2026-12-01 설계팀(설계 검수 1회차 반려 R1 반영): QUESTIONS 3 답에 따라 `compose_service` 도구 설명 끝에 `up does not start the services it depends on; if they are stopped the service may fail to start, so up them too or use compose_up.`를 더했다(LLD §5, WORK_ORDER Task 5, README 행 LLD §8, SRS FR-C6). SRS "열린 질문"에 답(모두 (가))을 적었다.
+- 2026-12-01 설계팀(PM 결정): 실제 확인 이미지를 `alpine:latest`에서 Docker 공식 `alpine:3.20`으로 바꿨다. 검증 전에 `docker pull alpine:3.20`, 실행은 `--pull never`, 사용자 앱 이미지는 쓰지 않는다(SRS 비기능 요구, WORK_ORDER 머리말·Task 8).
