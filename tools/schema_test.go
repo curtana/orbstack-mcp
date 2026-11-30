@@ -12,9 +12,14 @@ import (
 
 func connectTestClient(t *testing.T, mock *docker.Mock) *mcp.ClientSession {
 	t.Helper()
+	return connectTestClientWithOrb(t, mock, docker.NewMock())
+}
+
+func connectTestClientWithOrb(t *testing.T, mock, orb *docker.Mock) *mcp.ClientSession {
+	t.Helper()
 	ctx := context.Background()
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
-	RegisterAll(server, mock)
+	RegisterAll(server, mock, orb)
 
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
 	serverSession, err := server.Connect(ctx, serverTransport, nil)
