@@ -53,6 +53,8 @@ func TestToolsList_Required(t *testing.T) {
 		"compose_down":      {"project"},
 		"container_events":  nil,
 		"orbstack_status":   nil,
+		"container_start":   {"container"},
+		"container_stop":    {"container"},
 	}
 
 	session := connectTestClient(t, docker.NewMock())
