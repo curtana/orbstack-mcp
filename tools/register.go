@@ -6,7 +6,8 @@ import (
 )
 
 // RegisterAll registers all OrbStack MCP tools on the server.
-func RegisterAll(server *mcp.Server, exec docker.Executor) {
+// exec runs docker; orb runs orbctl (used only by orbstack_status).
+func RegisterAll(server *mcp.Server, exec, orb docker.Executor) {
 	registerListContainers(server, exec)
 	registerGetLogs(server, exec)
 	registerSearchLogs(server, exec)
@@ -19,4 +20,7 @@ func RegisterAll(server *mcp.Server, exec docker.Executor) {
 	registerLogDiff(server, exec)
 	registerComposeUpDown(server, exec)
 	registerContainerEvents(server, exec)
+	registerOrbstackStatus(server, orb, exec)
+	registerContainerStartStop(server, exec)
+	registerComposeService(server, exec)
 }

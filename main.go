@@ -13,13 +13,14 @@ func main() {
 	server := mcp.NewServer(
 		&mcp.Implementation{
 			Name:    "orbstack-mcp",
-			Version: "0.2.0",
+			Version: "0.3.0",
 		},
 		nil,
 	)
 
 	exec := docker.NewCLI()
-	tools.RegisterAll(server, exec)
+	orb := docker.NewOrbctlCLI()
+	tools.RegisterAll(server, exec, orb)
 
 	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
 		log.Fatal(err)

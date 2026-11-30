@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 13 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
+orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 17 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
 
 ## How We Work
 
@@ -30,14 +30,14 @@ Three-layer design:
 ```
 main.go → mcp.Server (stdio transport)
   ↓
-tools/  → 13 tool handlers + registration
+tools/  → 17 tool handlers + registration
   ↓
 docker/ → Executor interface (CLI impl + Mock for tests)
 ```
 
-**Entry point** (`main.go`): Creates `mcp.Server`, injects `docker.CLI` executor, registers all tools via `tools.RegisterAll()`, runs stdio transport.
+**Entry point** (`main.go`): Creates `mcp.Server`, injects the `docker.CLI` executors for docker (`docker.NewCLI`) and orbctl (`docker.NewOrbctlCLI`), registers all tools via `tools.RegisterAll()`, runs stdio transport.
 
-**`docker/` package**: Defines the `Executor` interface with `Exec` (stdout) and `ExecCombined` (stdout+stderr) methods. `CLI` is the real implementation using `exec.CommandContext`. `Mock` is for tests — register expected command→output pairs with `mock.On("args", output, err)`.
+**`docker/` package**: Defines the `Executor` interface with `Exec` (stdout) and `ExecCombined` (stdout+stderr) methods. `CLI` is the real implementation using `exec.CommandContext`. `Mock` is for tests — register expected command→output pairs with `mock.On("args", output, err)`. `CLI` runs the binary it was created for (`docker` or `orbctl`); tests use a separate `Mock` for each.
 
 **`tools/` package**: Each tool file follows a consistent pattern:
 1. `xxxArgs` struct with `json` + `jsonschema` tags (schema auto-generated from struct tags)
@@ -55,7 +55,8 @@ All tools return text (not structured data). Errors are returned as `CallToolRes
 ## Key Design Decisions
 
 - **Docker commands use `exec.CommandContext` with explicit args** — no shell interpolation, safe from injection
-- **Compose project discovery**: Tools find working directories via `com.docker.compose.project.working_dir` container label; `compose_up` also accepts an explicit `working_dir` (used instead of discovery) so a project with no containers can be started
+- **Compose project discovery**: Tools find working directories via `com.docker.compose.project.working_dir` container label; `compose_up` and `compose_service` also accept an explicit `working_dir` (used instead of discovery) so a project with no containers can be started
 - **Env values masked by default**: `container_inspect` shows `Config.Env` as `KEY=***` in the env and all sections (tool output goes to the LLM); `show_env_values: true` shows values
 - **`ExecCombined` for logs**: `docker logs` writes to stderr, so log-related tools use `ExecCombined`
+- **OrbStack and per-service control**: `orbstack_status` is read-only and stops at the first failing command (e.g. `orbctl status` prints `Stopped`); `container_start`/`container_stop` change one container; `compose_service` changes one service (`up -d --no-deps`, `stop`, `restart --no-deps`)
 - **Mock keyed by joined args**: `docker.Mock` uses `strings.Join(args, " ")` as lookup key — test registrations must match exact arg strings
