@@ -55,7 +55,7 @@ All tools return text (not structured data). Errors are returned as `CallToolRes
 ## Key Design Decisions
 
 - **Docker commands use `exec.CommandContext` with explicit args** — no shell interpolation, safe from injection
-- **Compose project discovery**: Tools find working directories via `com.docker.compose.project.working_dir` container label; `compose_up` also accepts an explicit `working_dir` (used instead of discovery) so a project with no containers can be started
+- **Compose project discovery**: Tools find working directories via `com.docker.compose.project.working_dir` container label; `compose_up` and `compose_service` also accept an explicit `working_dir` (used instead of discovery) so a project with no containers can be started
 - **Env values masked by default**: `container_inspect` shows `Config.Env` as `KEY=***` in the env and all sections (tool output goes to the LLM); `show_env_values: true` shows values
 - **`ExecCombined` for logs**: `docker logs` writes to stderr, so log-related tools use `ExecCombined`
 - **OrbStack and per-service control**: `orbstack_status` is read-only and stops at the first failing command (e.g. `orbctl status` prints `Stopped`); `container_start`/`container_stop` change one container; `compose_service` changes one service (`up -d --no-deps`, `stop`, `restart --no-deps`)
