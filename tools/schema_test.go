@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"sort"
+	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -123,5 +124,28 @@ func TestCallTool_OptionalArgsOmitted(t *testing.T) {
 		if res.IsError {
 			t.Errorf("%s: unexpected IsError result: %+v", c.name, res.Content)
 		}
+	}
+}
+
+func TestCallTool_OrbstackStatus(t *testing.T) {
+	orb, dk := newOrbstackStatusMocks("")
+	session := connectTestClientWithOrb(t, dk, orb)
+
+	res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "orbstack_status", Arguments: map[string]any{}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.IsError {
+		t.Fatalf("unexpected IsError result: %+v", res.Content)
+	}
+	if len(res.Content) == 0 {
+		t.Fatal("expected content, got none")
+	}
+	text, ok := res.Content[0].(*mcp.TextContent)
+	if !ok {
+		t.Fatalf("expected *mcp.TextContent, got %T", res.Content[0])
+	}
+	if !strings.Contains(text.Text, "Status: Running") {
+		t.Errorf("expected 'Status: Running', got:\n%s", text.Text)
 	}
 }
