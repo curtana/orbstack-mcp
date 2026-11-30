@@ -3,22 +3,24 @@
 이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-01.md`).
 
 ## 지금 (2026-12-01)
-- 운영은 아직 v0.2.0이다. 태그 `v0.2.0` = `main` 63604b1(PR #11). 운영 바이너리 `~/.local/bin/orbstack-mcp`도 0.2.0으로, 짧은 확인에서 도구 13개, `serverInfo.version` 0.2.0이 나온다. 되돌리기용 0.1.0은 `~/.local/bin/orbstack-mcp.0.1.0`에 있다.
-- `develop`에는 #15(PR #16)가 들어 있다. 도구가 17개로 늘었다(`orbstack_status`·`container_start`·`container_stop`·`compose_service`). `orbstack_status`는 `orbctl`을 부른다(`docker.NewOrbctlCLI`).
+- 버전과 운영 모두 v0.3.0이다.
+  - 태그 `v0.3.0` = `main` 80f00a5(PR #18). `develop`에 다시 합쳤다(PR #19, 6b46b0b).
+  - 바뀐 것·확인·되돌리기는 `docs/releases/v0.3.0.md`에 있다.
+- 운영 바이너리 `~/.local/bin/orbstack-mcp`는 0.3.0이다. 짧은 확인 결과는 도구 17개, `serverInfo.version` 0.3.0이다.
+  - 되돌리기용으로 0.2.0은 `~/.local/bin/orbstack-mcp.0.2.0`, 0.1.0은 `~/.local/bin/orbstack-mcp.0.1.0`에 있다.
+- v0.3.0에서 바뀐 것은 #15(PR #16)다. 새 도구 `orbstack_status`·`container_start`·`container_stop`·`compose_service`가 들어와 13 → 17개가 됐다. `orbstack_status`는 `orbctl`을 부른다(`docker.NewOrbctlCLI`).
 - 운영 방식: Claude Code(`~/.claude.json`)와 Claude 데스크톱이 운영 바이너리를 stdio로 띄운다. 바이너리를 바꾼 뒤에는 클라이언트에서 서버를 다시 연결한다(Claude Code `/mcp`, 데스크톱은 앱 재시작).
 - 저장소는 `otsukatsuka/orbstack-mcp`의 포크 `curtana/orbstack-mcp`다. 모듈 경로가 upstream 것(`github.com/otsukatsuka/orbstack-mcp`) 그대로라서 `go install …@latest`는 upstream 코드를 깐다. 빌드 방법은 README "Installation"에 있다.
 - GitHub: Issues 켜짐, 기본 브랜치 `develop`. 본 checkout은 `main`에 둔다.
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
-- **릴리스 v0.3.0.** 내용은 #15다.
-  - 0단계 문서 동기화는 `feature/v0.3.0-docs`이고, 이 HANDOFF가 그 결과다.
-  - 그 다음은 `release/0.3.0` → `main` PR이다.
-  - `main` 머지, 태그 `v0.3.0`, 운영 바이너리 교체는 사용자 승인 뒤에 한다.
-  - 진행 기록은 `logs/work/v0.3.0/deployer.log`에 있고, 결과는 `docs/releases/v0.3.0.md`에 적는다.
+- 릴리스 브랜치·워크트리 정리는 사용자 동의를 기다린다.
+  - 브랜치: `feature/v0.3.0-docs`, `release/0.3.0`, `chore/main-into-develop-0.3.0`, `feature/v0.3.0-post-release`
+  - 워크트리: `.claude/worktrees/` 아래 `v0.3.0-docs`·`release-0.3.0`·`main-into-develop-0.3.0`·`v0.3.0-post-release`
+  - 마지막 기록은 `logs/work/v0.3.0/deployer.log`의 `DONE`이다.
 
 ## 다음 할 일
-- v0.3.0을 운영에 반영한다. 순서는 `docs/releases/v0.3.0.md` "운영 반영 순서"를 따른다. 교체 전에 0.2.0 바이너리를 보관한다.
 - **#8 MCP Go SDK 올리기(v1.3.1 → v1.8.0).** 주의할 변화는 이슈 본문에 있다. 특히 v1.5.0부터는 입력 검증이 실패하면 JSON-RPC -32602가 아니라 `IsError` 결과가 돌아온다. 그래서 #1의 결정(QUESTIONS 1 (가))과 `tools/schema_test.go`를 다시 봐야 한다.
 - 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). #15에서는 범위 밖으로 두었다.
   - 컨테이너: kill·rm, 새 컨테이너 실행(`run`)
