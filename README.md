@@ -6,7 +6,7 @@ Built with Go using the [official MCP Go SDK](https://github.com/modelcontextpro
 
 ## Features
 
-- **13 tools** for comprehensive container management
+- **17 tools** for comprehensive container management
 - Works with OrbStack's Docker runtime out of the box
 - Compose project awareness (grouping, project-level operations)
 - Safe execution: no shell injection, commands run via `exec.CommandContext`
@@ -99,6 +99,20 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 | `compose_down` | Stop a Compose project with optional volume removal. |
 | `container_events` | Get container event history (start/stop/die/restart/OOM). |
 
+### Control
+
+| Tool | Description |
+|------|-------------|
+| `container_start` | Start one stopped container (`docker start`). |
+| `container_stop` | Stop one running container (`docker stop`, default 10s timeout). |
+| `compose_service` | `up`, `stop` or `restart` one service of a Compose project. Only that service changes (`--no-deps` for up/restart). `up` does not start the services it depends on (up them too or use `compose_up`). Working directory as in `compose_up`. |
+
+### OrbStack
+
+| Tool | Description |
+|------|-------------|
+| `orbstack_status` | Read-only: `orbctl status`, OrbStack version, Linux machines (`orbctl list`), `docker system df`. Needs `orbctl` (installed with OrbStack). |
+
 ### Arguments
 
 | Tool | Required | Optional (default) |
@@ -116,6 +130,10 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 | `compose_up` | `project` | `services` (all), `working_dir` (discovered from containers) |
 | `compose_down` | `project` | `remove_volumes` (false) |
 | `container_events` | — | `container`, `since` (1h), `until` (0s), `event_type` |
+| `container_start` | `container` | — |
+| `container_stop` | `container` | — |
+| `compose_service` | `project`, `service`, `action` (`up`/`stop`/`restart`) | `working_dir` (discovered from containers) |
+| `orbstack_status` | — | — |
 
 ## Development
 
@@ -123,6 +141,7 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 
 - Go 1.25+ (`go.mod`)
 - Docker (via OrbStack)
+- `orbctl` (comes with OrbStack; used only by `orbstack_status`)
 
 ### Run tests
 
