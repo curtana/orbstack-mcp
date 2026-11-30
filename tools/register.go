@@ -20,4 +20,5 @@ func RegisterAll(server *mcp.Server, exec, orb docker.Executor) {
 	registerLogDiff(server, exec)
 	registerComposeUpDown(server, exec)
 	registerContainerEvents(server, exec)
+	registerOrbstackStatus(server, orb, exec)
 }
