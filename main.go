@@ -19,7 +19,8 @@ func main() {
 	)
 
 	exec := docker.NewCLI()
-	tools.RegisterAll(server, exec)
+	orb := docker.NewOrbctlCLI()
+	tools.RegisterAll(server, exec, orb)
 
 	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
 		log.Fatal(err)
