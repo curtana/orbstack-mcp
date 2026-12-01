@@ -10,7 +10,7 @@ test -z "$(gofmt -l .)" && go vet ./... && go test ./...   # 전체 확인
 - `TestToolsList_Required`: in-memory 서버의 `tools/list`가 도구 13개이고, 각 `required`가 LLD §4 표와 같다. `container_stats`는 `required` 없음, `container_inspect`는 `container`만.
 - `TestCallTool_OptionalArgsOmitted`: `container_stats {}`, `container_inspect {"container":"mycontainer"}`가 프로토콜 오류 없이 `IsError: false`.
 - `TestHandle*_Empty*`: 필수 인자가 `""`이면 LLD §2의 문장으로 오류를 돌려주고 docker를 한 번도 부르지 않는다(`mock.Calls()`가 빔). 오류는 등록 콜백이 `IsError: true`로 바꾼다(콜백은 바꾸지 않음).
-- 키가 아예 없을 때는 SDK 프로토콜 오류(-32602) 그대로다(QUESTIONS 1 (가)).
+- 키가 아예 없을 때는 SDK 프로토콜 오류(-32602) 그대로다(QUESTIONS 1 (가)). → #8(SDK v1.8.0)부터는 `IsError` 결과(텍스트 `validating "arguments": …`).
 - `docker/`, `main.go`, `go.mod`, 도구 이름·설명·출력 형식은 바뀌지 않았다.
 
 ## 설계와 다른 곳

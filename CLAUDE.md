@@ -60,3 +60,4 @@ All tools return text (not structured data). Errors are returned as `CallToolRes
 - **`ExecCombined` for logs**: `docker logs` writes to stderr, so log-related tools use `ExecCombined`
 - **OrbStack and per-service control**: `orbstack_status` is read-only and stops at the first failing command (e.g. `orbctl status` prints `Stopped`); `container_start`/`container_stop` change one container; `compose_service` changes one service (`up -d --no-deps`, `stop`, `restart --no-deps`)
 - **Mock keyed by joined args**: `docker.Mock` uses `strings.Join(args, " ")` as lookup key — test registrations must match exact arg strings
+- **Input validation errors are tool results**: since go-sdk v1.5.0 a missing required key or a wrong argument type returns `IsError: true` with the SDK's `validating "arguments": …` text (not JSON-RPC -32602); empty required values are rejected by the handlers with their own message
