@@ -30,13 +30,18 @@ tools: Read, Grep, Glob, Bash, Write, Edit
    - 0단계에서 맞춘 문서가 release 커밋에서도 코드와 맞는지 다시 본다. 어긋나면 0단계로 돌아간다.
 3. **release/hotfix 흐름**(Git Flow, `docs/process/TEAMS.md` "브랜치와 GitHub")
    - release는 `develop`에서 `release/X.Y.Z`, hotfix는 `main`에서 `hotfix/X.Y.Z`를 만든다. `main.go`의 `Version`을 `X.Y.Z`로 올리고 `main`으로 PR을 낸다(`--repo curtana/orbstack-mcp`). hotfix도 0단계를 먼저 한다.
-   - 머지, 태그 `vX.Y.Z`, `main`을 `develop`에 다시 합치기, 운영 바이너리 교체(`go build -o ~/.local/bin/orbstack-mcp .`)는 **PM이 전한 사용자 승인**이 있을 때만 한다.
+   - 머지, 태그 `vX.Y.Z`, `main`을 `develop`에 다시 합치기, 운영 바이너리 교체는 **PM이 전한 사용자 승인**이 있을 때만 한다.
+   - 운영 바이너리 교체는 `TEAMS.md` "배포" 3단계 "운영 반영" 순서대로 한다.
+     - 태그를 분리 워크트리로 checkout해 `test ! -e ~/.local/bin/orbstack-mcp-X.Y.Z && go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`로 빌드한다. 같은 이름 파일이 이미 있으면 멈춘다(`go build -o`는 덮어쓴다). 버전 파일은 한 번 만들면 고치지 않는다.
+     - `go version -m`으로 `vcs.revision`이 태그 커밋과 같은지, `vcs.modified=false`인지 본다. 맞지 않으면 그 버전 파일을 지우고 링크는 바꾸지 않는다.
+     - `ln -s orbstack-mcp-X.Y.Z ~/.local/bin/.orbstack-mcp.tmp && mv -f ~/.local/bin/.orbstack-mcp.tmp ~/.local/bin/orbstack-mcp`로 링크만 바꾸고, `readlink`로 확인한 뒤 짧은 실제 확인을 한다.
+     - 운영 경로 `~/.local/bin/orbstack-mcp`를 `cp`나 `go build -o`로 덮어쓰지 않는다. 실행 중인 프로세스가 쓰는 파일이 바뀐다.
    - 교체한 뒤 사용자가 MCP 클라이언트에서 서버를 다시 연결해야 새 바이너리를 쓴다. 이것을 PM에게 알린다.
 4. **Release 문서** `docs/releases/vX.Y.Z.md`
    - 바뀐 것과 이슈·PR 목록
    - 개인정보·보안 확인 결과
    - 무결성 확인 결과
-   - 되돌리는 방법(이전 태그와 명령)
+   - 되돌리는 방법(이전 버전과 링크를 바꾸는 명령)
 5. **HANDOFF**
    - `docs/HANDOFF.md`에는 다음 사람이 바로 시작하는 데 필요한 것만 둔다.
      - 지금 버전과 운영 상태

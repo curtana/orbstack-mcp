@@ -114,7 +114,10 @@ docs/
 
 PM만 호출한다. 실제 운영 반영(`main` 머지, 태그 push, 운영 바이너리 교체)은 사용자 승인을 받은 뒤에만 한다.
 
-운영은 `~/.local/bin/orbstack-mcp` 바이너리 하나다. Claude Code(`~/.claude.json`)와 Claude 데스크톱이 이 경로를 stdio로 띄운다.
+운영은 `~/.local/bin/orbstack-mcp`다. Claude Code(`~/.claude.json`)와 Claude 데스크톱이 이 경로를 stdio로 띄운다.
+- 이 경로는 지금 운영 버전을 가리키는 심볼릭 링크다. 실제 파일은 버전별 `~/.local/bin/orbstack-mcp-X.Y.Z`이고, 한 번 만들면 고치지 않는다.
+- 지금 운영 버전은 `readlink ~/.local/bin/orbstack-mcp`로 본다.
+- 운영 경로를 `cp`나 `go build -o ~/.local/bin/orbstack-mcp`로 덮어쓰지 않는다. 실행 중인 프로세스가 쓰는 파일이 바뀐다. 교체와 되돌리기는 링크만 바꾼다.
 
 릴리스는 항상 **코드를 기준으로 문서를 먼저 맞춘 뒤** 한다.
 
@@ -134,11 +137,19 @@ PM만 호출한다. 실제 운영 반영(`main` 머지, 태그 push, 운영 바�
 3. **release/hotfix 흐름**
    - release: `develop`에서 `release/X.Y.Z`를 만든다. 이 브랜치에서 `main.go`의 `Version`을 `X.Y.Z`로 올리고 `main`으로 PR을 낸다. 머지한 뒤 태그 `vX.Y.Z`를 붙이고, `main`을 `develop`에 다시 합친다.
    - hotfix: `main`에서 `hotfix/X.Y.Z`를 만들어 `main`으로 PR을 낸다. 머지한 뒤 태그를 붙이고, `develop`에도 합친다. hotfix도 0단계(문서 동기화)를 먼저 한다.
-   - 운영 반영: 태그를 checkout한 곳에서 `go build -o ~/.local/bin/orbstack-mcp .` → 짧은 실제 확인 → 사용자가 MCP 클라이언트에서 서버를 다시 연결한다(Claude Code `/mcp`, 데스크톱은 앱 재시작).
+   - 운영 반영:
+     1. 태그를 분리 워크트리로 checkout한다.
+     2. 그곳에서 빌드한다. `go build -o`는 있는 파일을 덮어쓰므로, 같은 이름 파일이 이미 있으면 멈추게 `test`를 앞에 둔다.
+        `test ! -e ~/.local/bin/orbstack-mcp-X.Y.Z && go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`
+     3. `go version -m`으로 `vcs.revision`이 태그 커밋과 같은지, `vcs.modified=false`인지 본다. 맞지 않으면 그 버전 파일을 지우고 링크는 바꾸지 않는다.
+     4. 링크를 바꾼다. 임시 링크를 `mv`로 옮기므로 원자적으로 바뀐다.
+        `ln -s orbstack-mcp-X.Y.Z ~/.local/bin/.orbstack-mcp.tmp && mv -f ~/.local/bin/.orbstack-mcp.tmp ~/.local/bin/orbstack-mcp`
+     5. `readlink ~/.local/bin/orbstack-mcp`로 확인하고, 짧은 실제 확인을 한다.
+     6. 사용자가 MCP 클라이언트에서 서버를 다시 연결한다(Claude Code `/mcp`, 데스크톱은 앱 재시작).
 4. **Release 문서**: `docs/releases/vX.Y.Z.md`에 다음을 쓴다.
    - 바뀐 것과 이슈·PR 목록
    - 확인 결과
-   - 되돌리는 방법(이전 태그를 checkout해 같은 `go build -o ~/.local/bin/orbstack-mcp .`)
+   - 되돌리는 방법: 같은 방식으로 링크만 이전 버전으로 바꾼다(`ln -s orbstack-mcp-<이전 버전> ~/.local/bin/.orbstack-mcp.tmp && mv -f ~/.local/bin/.orbstack-mcp.tmp ~/.local/bin/orbstack-mcp`).
 5. **HANDOFF**
    - `docs/HANDOFF.md`에는 다음 사람이 바로 일을 시작하는 데 필요한 것만 둔다.
    - 이제 필요 없는 내용은 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 옮긴다.

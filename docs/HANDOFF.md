@@ -6,9 +6,11 @@
 - 버전과 운영 모두 v0.4.0이다(go-sdk v1.8.0).
   - 태그 `v0.4.0` = `main` c436003(PR #24). `develop`에 다시 합쳤다(PR #25, fd8bcb1).
   - 바뀐 것·확인·되돌리기는 `docs/releases/v0.4.0.md`에 있다.
-- 운영 바이너리 `~/.local/bin/orbstack-mcp`는 0.4.0이다(`vcs.revision` c436003, `vcs.modified=false`).
+- 운영 `~/.local/bin/orbstack-mcp`는 심볼릭 링크다(#27). 지금 `orbstack-mcp-0.4.0`을 가리킨다(`vcs.revision` c436003, `vcs.modified=false`).
+  - 버전별 파일 `~/.local/bin/orbstack-mcp-X.Y.Z`를 두고, 한 번 만들면 고치지 않는다. 지금 운영 버전은 `readlink ~/.local/bin/orbstack-mcp`로 본다.
+  - 교체와 되돌리기는 링크만 바꾼다: `ln -s orbstack-mcp-X.Y.Z ~/.local/bin/.orbstack-mcp.tmp && mv -f ~/.local/bin/.orbstack-mcp.tmp ~/.local/bin/orbstack-mcp`. 운영 경로를 `cp`나 `go build -o`로 덮어쓰지 않는다(`TEAMS.md` "배포").
   - 짧은 확인: `initialize` `2025-06-18`·`2025-11-25`와 `server/discover`(`2026-07-28`) 모두 도구 17개, `version` 0.4.0.
-  - 되돌리기용으로 0.3.0은 `~/.local/bin/orbstack-mcp.0.3.0`, 0.2.0은 `~/.local/bin/orbstack-mcp.0.2.0`, 0.1.0은 `~/.local/bin/orbstack-mcp.0.1.0`에 있다.
+  - 되돌리기용으로 `~/.local/bin/orbstack-mcp-0.3.0`, `orbstack-mcp-0.2.0`, `orbstack-mcp-0.1.0`이 있다.
 - v0.4.0에서 바뀐 것은 #8(PR #21)이다. go-sdk를 v1.3.1 → v1.8.0으로 올렸고 제품 코드는 그대로다(도구 17개).
   - 필수 키가 빠지거나 타입이 틀린 호출은 JSON-RPC -32602가 아니라 `IsError` 결과로 돌아온다(`CLAUDE.md` "Key Design Decisions").
   - 새 프로토콜 `2026-07-28`(`server/discover`)도 받는다. 자세한 것은 `docs/features/8-sdk-upgrade/`.
@@ -18,6 +20,7 @@
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
+- #27 운영 바이너리를 버전별 파일 + 심볼릭 링크로 관리. 운영 전환은 PM이 끝냈고, 문서 수정은 `feature/27-binary-symlink`에 있다.
 - 운영 클라이언트에서 서버를 다시 연결해야 새 바이너리를 쓴다(Claude Code `/mcp`, 데스크톱은 앱 재시작). 다시 연결한 뒤 17개가 보이고 호출되는지 PM이 사용자와 확인한다(#8 SRS "받아들이는 조건").
 - 릴리스 브랜치·워크트리 정리는 사용자 동의를 기다린다.
   - 브랜치: `feature/v0.4.0-docs`, `release/0.4.0`, `chore/main-into-develop-0.4.0`, `feature/v0.4.0-post-release`
