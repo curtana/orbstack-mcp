@@ -8,7 +8,7 @@ orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that
 
 ## How We Work
 
-Follow `docs/process/TEAMS.md` (in Korean): PM session + `designer`/`developer`/`verifier`/`deployer` agents in `.claude/agents/`, Git Flow (`feature/<issue>-<name>` → `develop` → `release/X.Y.Z` → `main`), feature docs under `docs/features/<issue>-<name>/`, work logs via `scripts/worklog.sh`, pre-release check `scripts/release_check.sh`. Start from `docs/HANDOFF.md`. This repo is a fork: always pass `--repo curtana/orbstack-mcp` to `gh`. Production is the binary at `~/.local/bin/orbstack-mcp`.
+Follow `docs/process/TEAMS.md` (in Korean): PM session + `designer`/`developer`/`verifier`/`deployer` agents in `.claude/agents/`, Git Flow (`feature/<issue>-<name>` → `develop` → `release/X.Y.Z` → `main`), feature docs under `docs/features/<issue>-<name>/`, work logs via `scripts/worklog.sh`, pre-release check `scripts/release_check.sh`. Start from `docs/HANDOFF.md`. This repo is a fork: always pass `--repo curtana/orbstack-mcp` to `gh`. Production is `~/.local/bin/orbstack-mcp`, a symlink to a versioned binary `orbstack-mcp-X.Y.Z`.
 
 Full check (all teams): `test -z "$(gofmt -l .)" && go vet ./... && go test ./...`
 

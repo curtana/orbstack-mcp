@@ -139,8 +139,9 @@ PM만 호출한다. 실제 운영 반영(`main` 머지, 태그 push, 운영 바�
    - hotfix: `main`에서 `hotfix/X.Y.Z`를 만들어 `main`으로 PR을 낸다. 머지한 뒤 태그를 붙이고, `develop`에도 합친다. hotfix도 0단계(문서 동기화)를 먼저 한다.
    - 운영 반영:
      1. 태그를 분리 워크트리로 checkout한다.
-     2. 그곳에서 `go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`로 빌드한다. 같은 이름 파일이 이미 있으면 멈춘다.
-     3. `go version -m`으로 `vcs.revision`이 태그 커밋과 같은지, `vcs.modified=false`인지 본다.
+     2. 그곳에서 빌드한다. `go build -o`는 있는 파일을 덮어쓰므로, 같은 이름 파일이 이미 있으면 멈추게 `test`를 앞에 둔다.
+        `test ! -e ~/.local/bin/orbstack-mcp-X.Y.Z && go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`
+     3. `go version -m`으로 `vcs.revision`이 태그 커밋과 같은지, `vcs.modified=false`인지 본다. 맞지 않으면 그 버전 파일을 지우고 링크는 바꾸지 않는다.
      4. 링크를 바꾼다. 임시 링크를 `mv`로 옮기므로 원자적으로 바뀐다.
         `ln -s orbstack-mcp-X.Y.Z ~/.local/bin/.orbstack-mcp.tmp && mv -f ~/.local/bin/.orbstack-mcp.tmp ~/.local/bin/orbstack-mcp`
      5. `readlink ~/.local/bin/orbstack-mcp`로 확인하고, 짧은 실제 확인을 한다.
