@@ -25,7 +25,7 @@ AI 클라이언트가 하게 되는 일: 바뀌지 않는다(조회 `container_s
 | `container_events` | 없음 | 맞다 | 해당 없음 |
 
 SDK 동작(go-sdk v1.3.1, 자세한 위치는 HLD):
-- 필수 인자가 **없으면** 핸들러 전에 SDK가 거절한다. 응답은 `CallToolResult`가 아니라 JSON-RPC 오류(`-32602 invalid params`)이고, 메시지에 빠진 이름이 나온다. 예: `validating "arguments": validating root: required: missing properties: ["container"]`.
+- 필수 인자가 **없으면** 핸들러 전에 SDK가 거절한다. 응답은 `CallToolResult`가 아니라 JSON-RPC 오류(`-32602 invalid params`)이고, 메시지에 빠진 이름이 나온다. 예: `validating "arguments": validating root: required: missing properties: ["container"]`. → **#8(go-sdk v1.8.0)부터**: SDK가 키 없음도 `CallToolResult{IsError: true}`로 돌려준다. 텍스트는 `validating "arguments": validating root: required: missing properties: [...]`(앞머리 `invalid params: ` 없음). 자세한 것은 `docs/features/8-sdk-upgrade/`.
 - 필수 인자가 **빈 문자열 `""`**이면 SDK는 통과시킨다(`required`는 키가 있는지만 본다). 그래서 핸들러가 검사해야 한다.
 
 ## 기능 요구
