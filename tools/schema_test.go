@@ -18,6 +18,13 @@ func connectTestClient(t *testing.T, mock *docker.Mock) *mcp.ClientSession {
 
 func connectTestClientWithOrb(t *testing.T, mock, orb *docker.Mock) *mcp.ClientSession {
 	t.Helper()
+	return connectTestClientVersion(t, mock, orb, "")
+}
+
+// connectTestClientVersion connects an in-memory client that requests the given
+// protocol version ("" = SDK default, which is 2026-07-28 in v1.8.0).
+func connectTestClientVersion(t *testing.T, mock, orb *docker.Mock, version string) *mcp.ClientSession {
+	t.Helper()
 	ctx := context.Background()
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "0"}, nil)
 	RegisterAll(server, mock, orb)
@@ -30,7 +37,7 @@ func connectTestClientWithOrb(t *testing.T, mock, orb *docker.Mock) *mcp.ClientS
 	t.Cleanup(func() { serverSession.Close() })
 
 	client := mcp.NewClient(&mcp.Implementation{Name: "test-client", Version: "0"}, nil)
-	session, err := client.Connect(ctx, clientTransport, nil)
+	session, err := client.Connect(ctx, clientTransport, &mcp.ClientSessionOptions{ProtocolVersion: version})
 	if err != nil {
 		t.Fatalf("client connect: %v", err)
 	}
@@ -147,5 +154,59 @@ func TestCallTool_OrbstackStatus(t *testing.T) {
 	}
 	if !strings.Contains(text.Text, "Status: Running") {
 		t.Errorf("expected 'Status: Running', got:\n%s", text.Text)
+	}
+}
+
+func TestCallTool_MissingRequiredKeyIsError(t *testing.T) {
+	mock := docker.NewMock()
+	session := connectTestClient(t, mock)
+
+	cases := []struct {
+		name string
+		args map[string]any
+		want string
+	}{
+		{"get_logs", map[string]any{}, `missing properties: ["container"]`},
+		{"compose_service", map[string]any{"project": "p", "service": "s"}, `missing properties: ["action"]`},
+		{"container_inspect", map[string]any{"container": "x", "show_env_values": "true"}, `validating "arguments"`},
+	}
+	for _, c := range cases {
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: c.name, Arguments: c.args})
+		if err != nil {
+			t.Errorf("%s: expected IsError result, got protocol error: %v", c.name, err)
+			continue
+		}
+		if !res.IsError {
+			t.Errorf("%s: expected IsError true", c.name)
+		}
+		text, ok := res.Content[0].(*mcp.TextContent)
+		if !ok {
+			t.Errorf("%s: expected TextContent, got %T", c.name, res.Content[0])
+			continue
+		}
+		if !strings.Contains(text.Text, c.want) {
+			t.Errorf("%s: expected text to contain %q, got:\n%s", c.name, c.want, text.Text)
+		}
+	}
+	if n := len(mock.Calls()); n != 0 {
+		t.Errorf("expected no docker calls, got %d", n)
+	}
+}
+
+func TestProtocolVersions_ListTools(t *testing.T) {
+	for _, version := range []string{"2025-06-18", "2025-11-25", "2026-07-28"} {
+		t.Run(version, func(t *testing.T) {
+			session := connectTestClientVersion(t, docker.NewMock(), docker.NewMock(), version)
+			if got := session.InitializeResult().ProtocolVersion; got != version {
+				t.Errorf("expected protocol version %s, got %s", version, got)
+			}
+			res, err := session.ListTools(context.Background(), nil)
+			if err != nil {
+				t.Fatalf("ListTools: %v", err)
+			}
+			if len(res.Tools) != 17 {
+				t.Errorf("expected 17 tools, got %d", len(res.Tools))
+			}
+		})
 	}
 }
