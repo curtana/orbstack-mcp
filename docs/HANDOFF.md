@@ -3,13 +3,13 @@
 이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-02.md`).
 
 ## 지금 (2026-12-02)
-- 운영은 아직 v0.3.0이다(go-sdk v1.3.1).
-  - 태그 `v0.3.0` = `main` 80f00a5(PR #18). `develop`에 다시 합쳤다(PR #19, 6b46b0b).
-  - 바뀐 것·확인·되돌리기는 `docs/releases/v0.3.0.md`에 있다.
-- 운영 바이너리 `~/.local/bin/orbstack-mcp`는 0.3.0이다. 짧은 확인 결과는 도구 17개, `serverInfo.version` 0.3.0이다.
-  - 되돌리기용으로 0.2.0은 `~/.local/bin/orbstack-mcp.0.2.0`, 0.1.0은 `~/.local/bin/orbstack-mcp.0.1.0`에 있다.
-- v0.3.0에서 바뀐 것은 #15(PR #16)다. 새 도구 `orbstack_status`·`container_start`·`container_stop`·`compose_service`가 들어와 13 → 17개가 됐다. `orbstack_status`는 `orbctl`을 부른다(`docker.NewOrbctlCLI`).
-- `develop`에는 #8(PR #21)이 들어 있다. go-sdk를 v1.3.1 → v1.8.0으로 올렸고 제품 코드는 그대로다(도구 17개).
+- 버전과 운영 모두 v0.4.0이다(go-sdk v1.8.0).
+  - 태그 `v0.4.0` = `main` c436003(PR #24). `develop`에 다시 합쳤다(PR #25, fd8bcb1).
+  - 바뀐 것·확인·되돌리기는 `docs/releases/v0.4.0.md`에 있다.
+- 운영 바이너리 `~/.local/bin/orbstack-mcp`는 0.4.0이다(`vcs.revision` c436003, `vcs.modified=false`).
+  - 짧은 확인: `initialize` `2025-06-18`·`2025-11-25`와 `server/discover`(`2026-07-28`) 모두 도구 17개, `version` 0.4.0.
+  - 되돌리기용으로 0.3.0은 `~/.local/bin/orbstack-mcp.0.3.0`, 0.2.0은 `~/.local/bin/orbstack-mcp.0.2.0`, 0.1.0은 `~/.local/bin/orbstack-mcp.0.1.0`에 있다.
+- v0.4.0에서 바뀐 것은 #8(PR #21)이다. go-sdk를 v1.3.1 → v1.8.0으로 올렸고 제품 코드는 그대로다(도구 17개).
   - 필수 키가 빠지거나 타입이 틀린 호출은 JSON-RPC -32602가 아니라 `IsError` 결과로 돌아온다(`CLAUDE.md` "Key Design Decisions").
   - 새 프로토콜 `2026-07-28`(`server/discover`)도 받는다. 자세한 것은 `docs/features/8-sdk-upgrade/`.
 - 운영 방식: Claude Code(`~/.claude.json`)와 Claude 데스크톱이 운영 바이너리를 stdio로 띄운다. 바이너리를 바꾼 뒤에는 클라이언트에서 서버를 다시 연결한다(Claude Code `/mcp`, 데스크톱은 앱 재시작).
@@ -18,17 +18,13 @@
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
-- **릴리스 v0.4.0.** 내용은 #8이다.
-  - 0단계 문서 동기화는 `feature/v0.4.0-docs`이고, 이 HANDOFF가 그 결과다.
-  - 그 다음은 `release/0.4.0` → `main` PR, 태그 `v0.4.0`, 운영 바이너리 교체다.
-  - 진행 기록은 `logs/work/v0.4.0/deployer.log`에 있고, 결과는 `docs/releases/v0.4.0.md`에 적는다.
-- v0.3.0 릴리스 브랜치·워크트리 정리는 사용자 동의를 기다린다.
-  - 브랜치: `feature/v0.3.0-docs`, `release/0.3.0`, `chore/main-into-develop-0.3.0`, `feature/v0.3.0-post-release`
-  - 워크트리: `.claude/worktrees/` 아래 `v0.3.0-docs`·`release-0.3.0`·`main-into-develop-0.3.0`·`v0.3.0-post-release`
-  - 마지막 기록은 `logs/work/v0.3.0/deployer.log`의 `DONE`이다.
+- 운영 클라이언트에서 서버를 다시 연결해야 새 바이너리를 쓴다(Claude Code `/mcp`, 데스크톱은 앱 재시작). 다시 연결한 뒤 17개가 보이고 호출되는지 PM이 사용자와 확인한다(#8 SRS "받아들이는 조건").
+- 릴리스 브랜치·워크트리 정리는 사용자 동의를 기다린다.
+  - 브랜치: `feature/v0.4.0-docs`, `release/0.4.0`, `chore/main-into-develop-0.4.0`, `feature/v0.4.0-post-release`
+  - 워크트리: `.claude/worktrees/` 아래 `v0.4.0-docs`·`release-0.4.0`·`main-into-develop-0.4.0`·`v0.4.0-build`(태그 분리 checkout)·`v0.4.0-post-release`
+  - 마지막 기록은 `logs/work/v0.4.0/deployer.log`의 `DONE`이다.
 
 ## 다음 할 일
-- v0.4.0 운영 반영 뒤, 운영 클라이언트(Claude Code, Claude 데스크톱)에서 서버를 다시 연결해 17개가 보이고 호출되는지 PM이 사용자와 확인한다(#8 SRS "받아들이는 조건").
 - 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). #15에서는 범위 밖으로 두었다.
   - 컨테이너: kill·rm, 새 컨테이너 실행(`run`)
   - Compose: compose 파일 경로(`-f`)로 처음부터 올리기, 서비스 빌드·pull, `compose ps`, `compose_down`의 `working_dir`(#2 QUESTIONS 1에서 미룸)
