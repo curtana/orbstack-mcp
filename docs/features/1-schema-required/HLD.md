@@ -26,7 +26,7 @@
 ## 선택한 방식
 1. 선택 인자는 `json` 태그에 `omitempty`를 붙인다(`container_stats.container`, `container_inspect.section`). 기본값 처리는 핸들러에 이미 있다.
 2. 빈 값은 각 `handleXxx` 첫머리에서 검사한다. `get_logs`·`search_logs`·`container_health`·`container_inspect`에 이미 있는 모양(`if args.X == "" { return "", fmt.Errorf("... is required") }`)을 그대로 쓴다. 등록 콜백이 이미 error를 `IsError: true`로 바꾸므로 콜백은 손대지 않는다.
-3. 키가 아예 없을 때는 SDK의 프로토콜 오류에 맡긴다. 메시지에 빠진 이름이 나오고 docker는 불리지 않는다. 받아들이는 조건은 "빈 값"이 `IsError`라고 하므로 이것으로 충분하다고 본다(사용자 확인: QUESTIONS.md 1).
+3. 키가 아예 없을 때는 SDK의 프로토콜 오류에 맡긴다. 메시지에 빠진 이름이 나오고 docker는 불리지 않는다. 받아들이는 조건은 "빈 값"이 `IsError`라고 하므로 이것으로 충분하다고 본다(사용자 확인: QUESTIONS.md 1). → **#8(go-sdk v1.8.0)부터**: SDK가 키 없음도 `CallToolResult{IsError: true}`로 돌려준다. 텍스트는 `validating "arguments": validating root: required: missing properties: [...]`(앞머리 `invalid params: ` 없음). 자세한 것은 `docs/features/8-sdk-upgrade/`.
 
 ## 버린 방식
 - 스키마에 `minLength: 1`을 넣기(손으로 쓴 `InputSchema` 또는 스키마 수정): `""`도 SDK 프로토콜 오류가 되어 받아들이는 조건(`IsError: true`)과 어긋나고, 도구마다 스키마를 따로 관리해야 한다.

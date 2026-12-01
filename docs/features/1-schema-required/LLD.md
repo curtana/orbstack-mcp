@@ -43,7 +43,7 @@ if args.Container == "" {
 
 ## 3. 오류 처리
 - 빈 값: 핸들러 error → 기존 등록 콜백이 `CallToolResult{IsError: true, Content: [TextContent{err.Error()}]}`로 돌려준다.
-- 키 없음: SDK가 JSON-RPC `-32602`로 돌려준다(바꾸지 않음). 메시지 예: `invalid params: validating "arguments": validating root: required: missing properties: ["project"]`.
+- 키 없음: SDK가 JSON-RPC `-32602`로 돌려준다(바꾸지 않음). 메시지 예: `invalid params: validating "arguments": validating root: required: missing properties: ["project"]`. → **#8(go-sdk v1.8.0)부터**: SDK가 키 없음도 `CallToolResult{IsError: true}`로 돌려준다. 텍스트는 `validating "arguments": validating root: required: missing properties: [...]`(앞머리 `invalid params: ` 없음). 자세한 것은 `docs/features/8-sdk-upgrade/`.
 
 ## 4. 테스트
 - 빈 값(각 도구 테스트 파일): `docker.NewMock()`에 아무것도 등록하지 않는다. 인자는 검사할 필드만 `""`이고 앞 필드는 채운다. 단언: error가 nil이 아님, `err.Error()`에 위 문장이 들어 있음, `len(mock.Calls()) == 0`.
