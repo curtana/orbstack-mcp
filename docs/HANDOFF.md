@@ -15,14 +15,13 @@
   - 되돌리기용으로 `orbstack-mcp-0.3.0`, `orbstack-mcp-0.2.0`, `orbstack-mcp-0.1.0`이 있다.
 - 운영 방식: Claude Code(`~/.claude.json`)와 Claude 데스크톱이 링크 경로를 stdio로 띄운다. 세션마다 프로세스가 하나씩 뜬다. 바이너리를 바꾼 뒤에는 클라이언트에서 서버를 다시 연결한다. Code 탭이나 터미널에서는 `/mcp` → `orbstack` → Reconnect, 데스크톱 채팅은 앱을 다시 시작한다. 새 세션은 늘 링크가 가리키는 버전으로 붙는다.
 - 저장소는 `otsukatsuka/orbstack-mcp`의 포크 `curtana/orbstack-mcp`다. 모듈 경로가 upstream 것(`github.com/otsukatsuka/orbstack-mcp`) 그대로라서 `go install …@latest`는 upstream 코드를 깐다. 빌드 방법은 README "Installation"에 있다.
-- GitHub: Issues 켜짐, 기본 브랜치 `develop`. 본 checkout은 `main`에 둔다. 남은 feature·release 브랜치와 워크트리는 없다.
+- GitHub: Issues 켜짐, 기본 브랜치 `develop`. 본 checkout은 `main`에 둔다.
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
-- 없음.
+- #22 도구별 `IsError` 래퍼 걷어내기. 다른 PM 세션이 2026-12-07에 시작했다. 브랜치 `feature/22-iserror-wrapper`, 워크트리 `.claude/worktrees/22-iserror-wrapper`에 개발 커밋 2개(1a615ae, 9e7bd1d)가 있다. 아직 push하지 않았고 PR도 없다. 이어서 할 때는 `logs/work/PM.log`의 #22 마지막 `STEP`과 `logs/work/22/`부터 본다.
 
 ## 다음 할 일
-- #22 도구별 `IsError` 래퍼 걷어내기. 동작이 바뀌지 않는 리팩터링이라, 설계 문서 없이 이슈 본문을 작업지시로 삼는다(#8 QUESTIONS 2).
 - go-sdk v1.9.0(2026-11-17)으로 올리기. #8에서 다음 SDK 이슈로 넘겼다(#8 QUESTIONS 1). 아직 이슈로 만들지 않았다.
 - 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). #15에서는 범위 밖으로 두었다.
   - 컨테이너: kill·rm, 새 컨테이너 실행(`run`)
