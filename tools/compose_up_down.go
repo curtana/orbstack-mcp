@@ -124,10 +124,7 @@ func registerComposeUpDown(server *mcp.Server, exec docker.Executor) {
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args composeUpArgs) (*mcp.CallToolResult, any, error) {
 		result, err := handleComposeUp(ctx, exec, args)
 		if err != nil {
-			return &mcp.CallToolResult{
-				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
-				IsError: true,
-			}, nil, nil
+			return nil, nil, err
 		}
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{&mcp.TextContent{Text: result}},
@@ -140,10 +137,7 @@ func registerComposeUpDown(server *mcp.Server, exec docker.Executor) {
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args composeDownArgs) (*mcp.CallToolResult, any, error) {
 		result, err := handleComposeDown(ctx, exec, args)
 		if err != nil {
-			return &mcp.CallToolResult{
-				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
-				IsError: true,
-			}, nil, nil
+			return nil, nil, err
 		}
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{&mcp.TextContent{Text: result}},

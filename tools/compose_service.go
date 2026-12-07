@@ -68,10 +68,7 @@ func registerComposeService(server *mcp.Server, exec docker.Executor) {
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args composeServiceArgs) (*mcp.CallToolResult, any, error) {
 		result, err := handleComposeService(ctx, exec, args)
 		if err != nil {
-			return &mcp.CallToolResult{
-				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
-				IsError: true,
-			}, nil, nil
+			return nil, nil, err
 		}
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{&mcp.TextContent{Text: result}},

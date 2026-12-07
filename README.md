@@ -22,6 +22,8 @@ cd orbstack-mcp
 go build -o ~/.local/bin/orbstack-mcp .
 ```
 
+This is for a first install. If you already manage versioned files with a symlink, don't run it (it follows the link and overwrites the current version file); build a versioned file and switch the link instead (see `docs/process/TEAMS.md`).
+
 The module path is still upstream's (`github.com/otsukatsuka/orbstack-mcp`), so `go install github.com/otsukatsuka/orbstack-mcp@latest` installs the upstream code, without this fork's changes.
 
 ## Configuration

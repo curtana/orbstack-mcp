@@ -210,3 +210,58 @@ func TestProtocolVersions_ListTools(t *testing.T) {
 		})
 	}
 }
+
+// TestCallTool_HandlerErrorIsError checks that a handler error reaches the
+// client as IsError with the error text as the only TextContent.
+func TestCallTool_HandlerErrorIsError(t *testing.T) {
+	session := connectTestClient(t, docker.NewMock())
+
+	cases := []struct {
+		name string
+		args map[string]any
+		want string
+	}{
+		{"list_containers", map[string]any{}, "failed to list containers: unexpected docker command: docker ps -a --format {{json .}}"},
+		{"get_logs", map[string]any{"container": ""}, "container name or ID is required"},
+		{"search_logs", map[string]any{"container": "c", "pattern": ""}, "pattern is required"},
+		{"compose_logs", map[string]any{"project": ""}, "project is required"},
+		{"container_exec", map[string]any{"container": "c", "command": ""}, "command is required"},
+		{"restart_service", map[string]any{"container": ""}, "container name or ID is required"},
+		{"container_stats", map[string]any{}, "failed to get container stats: unexpected docker command: docker stats --no-stream --format {{json .}}"},
+		{"container_inspect", map[string]any{"container": ""}, "container name or ID is required"},
+		{"container_health", map[string]any{"container": ""}, "container name or ID is required"},
+		{"log_diff", map[string]any{"container": "c", "period1_start": "", "period1_end": "", "period2_start": "", "period2_end": ""}, "period1_start is required"},
+		{"compose_up", map[string]any{"project": ""}, "project is required"},
+		{"compose_down", map[string]any{"project": ""}, "project is required"},
+		{"container_events", map[string]any{}, "failed to get events: unexpected docker command: docker events --filter type=container --since 1h --until 0s --format {{json .}}"},
+		{"orbstack_status", map[string]any{}, "orbctl status failed: unexpected docker command: docker status"},
+		{"container_start", map[string]any{"container": ""}, "container name or ID is required"},
+		{"container_stop", map[string]any{"container": ""}, "container name or ID is required"},
+		{"compose_service", map[string]any{"project": "p", "service": "s", "action": ""}, "action is required (up, stop or restart)"},
+	}
+	for _, c := range cases {
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: c.name, Arguments: c.args})
+		if err != nil {
+			t.Errorf("%s: expected IsError result, got protocol error: %v", c.name, err)
+			continue
+		}
+		if !res.IsError {
+			t.Errorf("%s: expected IsError true", c.name)
+		}
+		if res.StructuredContent != nil {
+			t.Errorf("%s: expected no structured content, got %v", c.name, res.StructuredContent)
+		}
+		if len(res.Content) != 1 {
+			t.Errorf("%s: expected 1 content, got %d", c.name, len(res.Content))
+			continue
+		}
+		text, ok := res.Content[0].(*mcp.TextContent)
+		if !ok {
+			t.Errorf("%s: expected TextContent, got %T", c.name, res.Content[0])
+			continue
+		}
+		if text.Text != c.want {
+			t.Errorf("%s: text = %q, want %q", c.name, text.Text, c.want)
+		}
+	}
+}

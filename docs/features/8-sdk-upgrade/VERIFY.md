@@ -5,7 +5,7 @@
 verify/8_check.sh          # 어디서 불러도 된다. 통과하면 0
 test -z "$(gofmt -l .)" && go vet ./... && go test ./...   # 전체 확인
 ```
-`verify/8_check.sh`는 `go.mod`의 `require github.com/modelcontextprotocol/go-sdk v1.8.0` 줄을 확인하고, 새 테스트 2개와 기존 SDK 경유 테스트 4개를 `-v`로 돌린다.
+`verify/8_check.sh`는 `go.mod`의 `require github.com/modelcontextprotocol/go-sdk v1.8.0` 줄을 확인하고, 새 테스트 2개와 기존 SDK 경유 테스트 4개를 `-v`로 돌린다. → #31부터 이 줄 확인은 빠졌다. 판 확인은 verify/31_check.sh가 한다.
 
 ## 살펴볼 조건
 - **`--- PASS` 줄**: `go test -run`은 맞는 테스트가 하나도 없어도 `ok`로 끝난다. 그래서 출력에 아래 9줄이 `--- PASS`로 찍혀야 한다. 새 테스트 5줄(아래 굵은 것)은 스크립트도 확인하고, 없으면 `missing PASS: <이름>`을 찍고 1로 끝난다(이름 하나를 틀리게 바꾼 복사본으로 1이 나는 것을 한 번 확인).
