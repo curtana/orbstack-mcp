@@ -6,7 +6,9 @@
 - 운영은 v0.4.0이다(go-sdk v1.8.0, 도구 17개).
   - 태그 `v0.4.0` = `main` c436003(PR #24). 바뀐 것·확인·되돌리기는 `docs/releases/v0.4.0.md`.
   - 운영 클라이언트에서 다시 연결한 뒤 확인을 마쳤다. 새 세션에서 `orbstack_status`·`container_start`·`container_stop`·`compose_service`가 보이고, `orbstack_status` 호출이 정상이었다. 이로써 #8 SRS "받아들이는 조건"도 채워졌다.
-- `develop`(624aaf0)은 `main`보다 문서 변경 하나가 앞서 있다. #27(PR #28)이고 코드 변경은 없다. 다음 릴리스 때 `main`에 함께 들어간다.
+- `develop`(1e8ac5f)은 `main`보다 두 가지가 앞서 있다. 다음 릴리스 때 `main`에 함께 들어간다.
+  - #27(PR #28): 문서만 바뀌었다.
+  - #22(PR #30): 도구 17개의 `IsError` 래퍼를 걷어내고, 핸들러 오류를 SDK가 감싸게 했다. 동작은 그대로다. 운영 v0.4.0에는 아직 래퍼가 있고, 다음 릴리스 때 빠진다.
 - 운영 `~/.local/bin/orbstack-mcp`는 심볼릭 링크다(#27). 지금 `orbstack-mcp-0.4.0`을 가리킨다(`vcs.revision` c436003, `vcs.modified=false`).
   - 버전별 파일 `~/.local/bin/orbstack-mcp-X.Y.Z`를 두고, 한 번 만들면 고치지 않는다. 지금 운영 버전은 `readlink ~/.local/bin/orbstack-mcp`로 본다.
   - 새 버전은 이렇게 만든다: `test ! -e ~/.local/bin/orbstack-mcp-X.Y.Z && go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`. 만든 뒤 `vcs.revision`이 맞지 않으면 그 파일을 지우고 링크는 바꾸지 않는다.
@@ -19,10 +21,11 @@
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
-- #22 도구별 `IsError` 래퍼 걷어내기. 다른 PM 세션이 2026-12-07에 시작했다. 브랜치 `feature/22-iserror-wrapper`, 워크트리 `.claude/worktrees/22-iserror-wrapper`에 개발 커밋 2개(1a615ae, 9e7bd1d)가 있다. 아직 push하지 않았고 PR도 없다. 이어서 할 때는 `logs/work/PM.log`의 #22 마지막 `STEP`과 `logs/work/22/`부터 본다.
+- 없음.
 
 ## 다음 할 일
-- go-sdk v1.9.0(2026-11-17)으로 올리기. #8에서 다음 SDK 이슈로 넘겼다(#8 QUESTIONS 1). 아직 이슈로 만들지 않았다.
+- 다음 릴리스(v0.5.0): `develop`의 #27·#22를 `main`과 운영에 반영한다.
+- go-sdk v1.9.0(2026-11-30, v1.9.0-pre.1은 2026-11-17)으로 올리기. #8에서 다음 SDK 이슈로 넘겼다(#8 QUESTIONS 1). 아직 이슈로 만들지 않았다.
 - 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). #15에서는 범위 밖으로 두었다.
   - 컨테이너: kill·rm, 새 컨테이너 실행(`run`)
   - Compose: compose 파일 경로(`-f`)로 처음부터 올리기, 서비스 빌드·pull, `compose ps`, `compose_down`의 `working_dir`(#2 QUESTIONS 1에서 미룸)
