@@ -1,8 +1,7 @@
 #!/bin/sh
-# #8 SDK v1.8.0: go.mod 버전, 새 동작 테스트, 기존 SDK 경유 테스트를 실행한다.
+# #8 SDK v1.8.0: 새 동작 테스트와 기존 SDK 경유 테스트를 실행한다(판 확인은 #31부터 verify/31_check.sh).
 set -eu
 cd "$(dirname "$0")/.."
-grep -q '^require github.com/modelcontextprotocol/go-sdk v1.8.0$' go.mod
 out=$(go test ./tools -run 'TestCallTool_MissingRequiredKeyIsError|TestProtocolVersions_ListTools|TestToolsList_Required|TestCallTool_OptionalArgsOmitted|TestCallTool_OrbstackStatus|TestCallTool_ContainerInspectMasksByDefault' -v)
 echo "$out"
 # go test -run은 맞는 테스트가 없어도 ok로 끝나므로 새 테스트가 실제로 PASS했는지 본다.
