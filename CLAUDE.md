@@ -44,7 +44,7 @@ docker/ → Executor interface (CLI impl + Mock for tests)
 2. `handleXxx(ctx, exec, args) (string, error)` — pure logic, testable via mock executor
 3. `registerXxx(server, exec)` — wires handler into MCP server via `mcp.AddTool`
 
-All tools return text (not structured data). Errors are returned as `CallToolResult` with `IsError: true`, not as Go errors.
+All tools return text (not structured data). The register function returns the handler error as is (`return nil, nil, err`); the SDK turns it into a `CallToolResult` with `IsError: true` and the error text as its only `TextContent`.
 
 ## Adding a New Tool
 

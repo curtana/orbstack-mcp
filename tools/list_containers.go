@@ -129,10 +129,7 @@ func registerListContainers(server *mcp.Server, exec docker.Executor) {
 		// All defaults to true when nil (not provided by client).
 		result, err := handleListContainers(ctx, exec, args)
 		if err != nil {
-			return &mcp.CallToolResult{
-				Content: []mcp.Content{&mcp.TextContent{Text: err.Error()}},
-				IsError: true,
-			}, nil, nil
+			return nil, nil, err
 		}
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{&mcp.TextContent{Text: result}},
