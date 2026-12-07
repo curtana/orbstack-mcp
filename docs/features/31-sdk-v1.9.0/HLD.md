@@ -31,7 +31,7 @@
 
 ### 프로토콜 버전·`server/discover` — 같음
 - 지원 버전 목록(`mcp/shared.go:59-65`)은 `2026-07-28`·`2025-11-25`·`2025-06-18`·`2025-03-26`·`2024-11-05`로 같다. 새 판 없음(릴리스 노트 첫 문단).
-- `initialize` 협상 `negotiatedVersion`(`shared.go:77`)은 바뀌지 않았다.
+- `initialize` 협상 `negotiatedVersion`(`shared.go:77`)은 마지막 대체값만 바뀌었다(v1.8.0 `2025-11-25` → v1.9.0 `""`). 이 분기는 서버가 `2026-07-28` 이전 판을 하나도 지원하지 않을 때만 닿는다(그런 서버는 `ServerSession.handle`이 먼저 `CodeUnsupportedProtocolVersion`으로 거절한다). 기본 목록을 쓰는 우리는 앞의 분기에서 끝나므로 결과가 같다: 목록에 있는 `2026-07-28` 이전 판은 그대로, 그 밖은 `2025-11-25`.
 - `_meta` 버전 분류를 순서 비교에서 목록 포함 여부로 바꿨다(PR #1268, `shared.go:662`). 모르는 버전을 보낸 경우만 달라진다. 운영 클라이언트가 보내는 `2025-11-25`·`2026-07-28`은 같다.
 - `server/discover`는 클라이언트가 밝힌 버전이 목록에 있을 때만 세션 상태를 기록한다(`server.go` `discover`). stdio에서 `supportedVersions` 다섯 개, 그 뒤 `tools/list` 17개로 두 판이 같다.
 - `2026-07-28` stdio 세션에서 취소된 요청에는 응답을 보내지 않는다(PR #1267). 취소는 클라이언트가 결과를 버린 경우라 영향 없다. docker 명령은 지금처럼 `exec.CommandContext`의 컨텍스트 취소로 멈춘다.
