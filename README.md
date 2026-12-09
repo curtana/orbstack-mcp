@@ -97,7 +97,7 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 
 | Tool | Description |
 |------|-------------|
-| `compose_up` | Start a Compose project. Discovers the working directory from its containers, or takes `working_dir` when none remain (e.g. after `compose_down`). |
+| `compose_up` | Start a Compose project (`build: true` rebuilds images first). Discovers the working directory from its containers, or takes `working_dir` when none remain (e.g. after `compose_down`). |
 | `compose_down` | Stop a Compose project with optional volume removal. |
 | `container_events` | Get container event history (start/stop/die/restart/OOM). |
 
@@ -107,7 +107,7 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 |------|-------------|
 | `container_start` | Start one stopped container (`docker start`). |
 | `container_stop` | Stop one running container (`docker stop`, default 10s timeout). |
-| `compose_service` | `up`, `stop` or `restart` one service of a Compose project. Only that service changes (`--no-deps` for up/restart). `up` does not start the services it depends on (up them too or use `compose_up`). Working directory as in `compose_up`. |
+| `compose_service` | `up`, `stop` or `restart` one service of a Compose project. Only that service changes (`--no-deps` for up/restart). On `up`, `build: true` rebuilds its image first. `up` does not start the services it depends on (up them too or use `compose_up`). Working directory as in `compose_up`. |
 
 ### OrbStack
 
@@ -129,12 +129,12 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 | `container_inspect` | `container` | `section` (all), `show_env_values` (false) |
 | `container_health` | `container` | — |
 | `log_diff` | `container`, `period1_start`, `period1_end`, `period2_start`, `period2_end` | — |
-| `compose_up` | `project` | `services` (all), `working_dir` (discovered from containers) |
+| `compose_up` | `project` | `services` (all), `working_dir` (discovered from containers), `build` (false) |
 | `compose_down` | `project` | `remove_volumes` (false) |
 | `container_events` | — | `container`, `since` (1h), `until` (0s), `event_type` |
 | `container_start` | `container` | — |
 | `container_stop` | `container` | — |
-| `compose_service` | `project`, `service`, `action` (`up`/`stop`/`restart`) | `working_dir` (discovered from containers) |
+| `compose_service` | `project`, `service`, `action` (`up`/`stop`/`restart`) | `working_dir` (discovered from containers), `build` (false, `up` only) |
 | `orbstack_status` | — | — |
 
 ## Development
