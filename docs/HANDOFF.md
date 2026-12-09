@@ -1,29 +1,31 @@
 # HANDOFF
 
-이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-09.md`).
+이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-09-2.md`).
 
 ## 지금 (2026-12-09)
-- 운영은 v0.5.0이다(go-sdk v1.9.0, 도구 17개). 태그 `v0.5.0` = `main` 37bffbb(PR #34). 기록은 `docs/releases/v0.5.0.md`.
-- `develop`이 `main`보다 앞선 것
-  - #38(PR #39, 14c1e65): `compose_up`과 `compose_service`(`action: up`)에 선택 인자 `build`(기본 false). true면 `--build`를 붙여 이미지를 다시 빌드하고 띄운다. `stop`·`restart`에서는 무시한다. 빌드 출력은 거르지 않고 결과에 담는다(`docs/features/38-compose-build/`).
-  - PR #35·#36: `main`(v0.5.0)을 다시 합침, v0.5.0 배포 뒤 문서.
-- 운영 `~/.local/bin/orbstack-mcp`는 심볼릭 링크다(#27). 지금 `orbstack-mcp-0.5.0`을 가리킨다.
+- 버전과 운영 모두 v0.6.0이다(go-sdk v1.9.0, 도구 17개).
+  - 태그 `v0.6.0` = `main` 374d538(PR #41). `develop`에 다시 합쳤다(PR #42, d0b81fb).
+  - 바뀐 것·확인·되돌리기는 `docs/releases/v0.6.0.md`에 있다.
+- v0.6.0에서 바뀐 것: #38(PR #39). `compose_up`과 `compose_service`(`action: up`)에 선택 인자 `build`(기본 false). true면 `--build`를 붙여 이미지를 다시 빌드하고 띄운다. `stop`·`restart`에서는 무시한다. 빌드 출력은 거르지 않고 결과에 담는다(`docs/features/38-compose-build/`).
+- 운영 `~/.local/bin/orbstack-mcp`는 심볼릭 링크다(#27). 지금 `orbstack-mcp-0.6.0`을 가리킨다(`vcs.revision` 374d538, `vcs.modified=false`). 짧은 확인: `version` 0.6.0, 도구 17개, `compose_up`·`compose_service` 스키마에 `build`.
   - 버전별 파일 `~/.local/bin/orbstack-mcp-X.Y.Z`를 두고, 한 번 만들면 고치지 않는다. 지금 운영 버전은 `readlink ~/.local/bin/orbstack-mcp`로 본다.
   - 새 버전은 태그를 분리 워크트리로 checkout해 만든다: `test ! -e ~/.local/bin/orbstack-mcp-X.Y.Z && go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`. `go version -m`의 `vcs.revision`이 태그 커밋과 다르거나 `vcs.modified=true`면 그 파일을 지우고 링크는 바꾸지 않는다.
   - 교체와 되돌리기는 링크만 바꾼다: `ln -s orbstack-mcp-X.Y.Z ~/.local/bin/.orbstack-mcp.tmp && mv -f ~/.local/bin/.orbstack-mcp.tmp ~/.local/bin/orbstack-mcp`.
   - 운영 경로를 `cp`나 `go build -o ~/.local/bin/orbstack-mcp`로 덮어쓰지 않는다. 링크를 따라가 지금 버전 파일을 덮어쓰고, 실행 중인 프로세스가 죽을 수 있다. README 설치 명령은 첫 설치용이다(`TEAMS.md` "배포").
-  - 되돌리기용으로 `orbstack-mcp-0.1.0`~`0.4.0`이 있다.
+  - 되돌리기용으로 `orbstack-mcp-0.1.0`~`0.5.0`이 있다. 바로 앞 버전은 `orbstack-mcp-0.5.0`이다.
 - 운영 방식: Claude Code(`~/.claude.json`)와 Claude 데스크톱이 링크 경로를 stdio로 띄운다. 세션마다 프로세스가 하나씩 뜬다. 바이너리를 바꾼 뒤에는 클라이언트에서 서버를 다시 연결한다. Code 탭이나 터미널에서는 `/mcp` → `orbstack` → Reconnect, 데스크톱 채팅은 앱을 완전히 다시 시작한다. 새 세션은 늘 링크가 가리키는 버전으로 붙는다.
 - 저장소는 `otsukatsuka/orbstack-mcp`의 포크 `curtana/orbstack-mcp`다. 모듈 경로가 upstream 것(`github.com/otsukatsuka/orbstack-mcp`) 그대로라서 `go install …@latest`는 upstream 코드를 깐다. 빌드 방법은 README "Installation"에 있다.
 - GitHub: Issues 켜짐, 기본 브랜치 `develop`. 본 checkout은 `main`에 둔다.
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
-- 릴리스 v0.6.0(#38). 사용자 승인 "네, 릴리스 시작"(2026-12-09, 머지·태그·운영 링크 교체까지)을 PM이 전했다.
-  - 0단계 문서 동기화: 이 HANDOFF(`feature/v0.6.0-docs`). README·`CLAUDE.md`·기능 문서는 코드와 맞아 고치지 않았다.
-  - 다음: `release/0.6.0` → `main` PR, 태그 `v0.6.0`, `main`을 `develop`에 합치기, 운영 링크를 `orbstack-mcp-0.6.0`으로. 기록은 `docs/releases/v0.6.0.md`, 로그는 `logs/work/v0.6.0/deployer.log`.
+- v0.6.0 릴리스 브랜치·워크트리 정리는 사용자 동의를 기다린다.
+  - 브랜치(로컬·원격): `feature/v0.6.0-docs`, `release/0.6.0`, `chore/main-into-develop-0.6.0`, `feature/v0.6.0-post-release`
+  - 워크트리: `.claude/worktrees/` 아래 `v0.6.0-docs`·`release-0.6.0`·`main-into-develop-0.6.0`·`v0.6.0-build`(분리 HEAD)·`v0.6.0-post-release`
+  - 마지막 기록은 `logs/work/v0.6.0/deployer.log`의 `DONE`이다.
 
 ## 다음 할 일
+- 사용자 클라이언트 재연결 확인: 운영 클라이언트(Claude Code, Claude 데스크톱)에서 서버를 다시 연결해 `serverInfo.version` 0.6.0, 도구 17개, `compose_up`의 `build` 인자가 보이는지 PM이 사용자와 확인한다.
 - 열린 이슈 #37: 컨테이너 실행·삭제 도구(`docker run`·`docker rm`, 도구 17 → 19개). 사용자가 2026-12-07에 지금은 시작하지 않기로 했다(보류). 시작은 사용자 승인 뒤.
 - 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다)
   - 컨테이너: `kill`
