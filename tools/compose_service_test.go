@@ -132,3 +132,44 @@ func TestHandleComposeService_ComposeFails(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
+
+func TestHandleComposeService_UpBuild(t *testing.T) {
+	mock := newComposeServiceMock()
+	key := "compose --project-directory /home/user/myproject -p myproject up -d --no-deps --build web"
+	mock.On(key, "Container myproject-web-1 Started\n", nil)
+
+	result, err := handleComposeService(context.Background(), mock, composeServiceArgs{Project: "myproject", Service: "web", Action: "up", Build: true})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(result, "up done (workdir: /home/user/myproject)") {
+		t.Errorf("unexpected result: %s", result)
+	}
+	if got := lastCall(mock); got != key {
+		t.Errorf("last call = %q, want %q", got, key)
+	}
+}
+
+func TestHandleComposeService_BuildIgnoredForStopRestart(t *testing.T) {
+	tests := []struct {
+		action string
+		key    string
+	}{
+		{"stop", "compose --project-directory /srv/app -p myproject stop web"},
+		{"restart", "compose --project-directory /srv/app -p myproject restart --no-deps web"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.action, func(t *testing.T) {
+			mock := docker.NewMock()
+			mock.On(tt.key, "", nil)
+
+			_, err := handleComposeService(context.Background(), mock, composeServiceArgs{Project: "myproject", Service: "web", Action: tt.action, WorkingDir: "/srv/app", Build: true})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := lastCall(mock); got != tt.key {
+				t.Errorf("last call = %q, want %q", got, tt.key)
+			}
+		})
+	}
+}
