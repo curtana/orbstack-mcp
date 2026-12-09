@@ -13,7 +13,7 @@ func main() {
 	server := mcp.NewServer(
 		&mcp.Implementation{
 			Name:    "orbstack-mcp",
-			Version: "0.5.0",
+			Version: "0.6.0",
 		},
 		nil,
 	)
