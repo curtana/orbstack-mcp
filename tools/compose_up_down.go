@@ -15,6 +15,7 @@ type composeUpArgs struct {
 	Project    string   `json:"project" jsonschema:"Compose project name"`
 	Services   []string `json:"services,omitempty" jsonschema:"specific services to start (default: all)"`
 	WorkingDir string   `json:"working_dir,omitempty" jsonschema:"absolute path of the project directory containing the compose file. Use when the project has no containers (e.g. after compose_down). If set, the directory is not looked up from containers"`
+	Build      bool     `json:"build,omitempty" jsonschema:"rebuild images before starting (docker compose up --build) (default: false)"`
 }
 
 type composeDownArgs struct {
@@ -84,6 +85,9 @@ func handleComposeUp(ctx context.Context, exec docker.Executor, args composeUpAr
 	}
 
 	cmdArgs := []string{"compose", "--project-directory", workDir, "-p", args.Project, "up", "-d"}
+	if args.Build {
+		cmdArgs = append(cmdArgs, "--build")
+	}
 	cmdArgs = append(cmdArgs, args.Services...)
 
 	output, err := exec.ExecCombined(ctx, cmdArgs...)
@@ -120,7 +124,7 @@ func handleComposeDown(ctx context.Context, exec docker.Executor, args composeDo
 func registerComposeUpDown(server *mcp.Server, exec docker.Executor) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "compose_up",
-		Description: "Start a Docker Compose project with docker compose up -d. The working directory is taken from working_dir if given, otherwise discovered from the project's existing containers (pass working_dir when none remain, e.g. after compose_down).",
+		Description: "Start a Docker Compose project with docker compose up -d (build: true adds --build to rebuild images first). The working directory is taken from working_dir if given, otherwise discovered from the project's existing containers (pass working_dir when none remain, e.g. after compose_down).",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args composeUpArgs) (*mcp.CallToolResult, any, error) {
 		result, err := handleComposeUp(ctx, exec, args)
 		if err != nil {

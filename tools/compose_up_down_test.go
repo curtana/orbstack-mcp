@@ -214,3 +214,53 @@ func TestHandleComposeDown_EmptyProject(t *testing.T) {
 	_, err := handleComposeDown(context.Background(), mock, composeDownArgs{Project: ""})
 	assertRequiredError(t, mock, err, "project is required")
 }
+
+func TestHandleComposeUp_Build(t *testing.T) {
+	mock := newComposeServiceMock()
+	key := "compose --project-directory /home/user/myproject -p myproject up -d --build"
+	mock.On(key, "Building web\nContainer myproject-web-1 Started\n", nil)
+
+	result, err := handleComposeUp(context.Background(), mock, composeUpArgs{Project: "myproject", Build: true})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(result, `Compose project "myproject" started (workdir: /home/user/myproject)`) {
+		t.Errorf("expected header in result, got: %s", result)
+	}
+	if !strings.Contains(result, "Building web") {
+		t.Errorf("expected build output in result, got: %s", result)
+	}
+	if got := lastCall(mock); got != key {
+		t.Errorf("last call = %q, want %q", got, key)
+	}
+}
+
+func TestHandleComposeUp_BuildWithServices(t *testing.T) {
+	mock := docker.NewMock()
+	key := "compose --project-directory /srv/app -p myproject up -d --build web"
+	mock.On(key, "", nil)
+
+	_, err := handleComposeUp(context.Background(), mock, composeUpArgs{Project: "myproject", WorkingDir: "/srv/app", Services: []string{"web"}, Build: true})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if n := len(mock.Calls()); n != 1 {
+		t.Fatalf("expected 1 call, got %d", n)
+	}
+	if got := lastCall(mock); got != key {
+		t.Errorf("call = %q, want %q", got, key)
+	}
+}
+
+func TestHandleComposeUp_BuildFails(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("compose --project-directory /srv/app -p myproject up -d --build", "", fmt.Errorf("failed to solve: exit code 1"))
+
+	_, err := handleComposeUp(context.Background(), mock, composeUpArgs{Project: "myproject", WorkingDir: "/srv/app", Build: true})
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	if !strings.Contains(err.Error(), "compose up failed") || !strings.Contains(err.Error(), "failed to solve") {
+		t.Errorf("unexpected error: %v", err)
+	}
+}
