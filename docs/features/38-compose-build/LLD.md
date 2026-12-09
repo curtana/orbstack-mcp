@@ -3,11 +3,11 @@
 ## 1. args 구조체
 `tools/compose_up_down.go` — `composeUpArgs` 끝에 더한다(선택 필드라 `omitempty`):
 ```go
-Build bool `json:"build,omitempty" jsonschema:"rebuild images before starting (docker compose up --build). Default: false"`
+Build bool `json:"build,omitempty" jsonschema:"rebuild images before starting (docker compose up --build) (default: false)"`
 ```
 `tools/compose_service.go` — `composeServiceArgs` 끝에 더한다:
 ```go
-Build bool `json:"build,omitempty" jsonschema:"rebuild the service's image before starting (--build). Only used with action up; ignored for stop and restart. Default: false"`
+Build bool `json:"build,omitempty" jsonschema:"rebuild the service's image before starting (--build). Only used with action up; ignored for stop and restart (default: false)"`
 ```
 필수 필드(`project`, `service`, `action`)는 그대로다. `TestToolsList_Required` 표는 바꾸지 않는다.
 
