@@ -50,7 +50,12 @@ Test conventions for `tools/container_run_test.go`:
     - host `root/out` (symlink) → `is outside ORBSTACK_MCP_MOUNT_ROOTS`
     - host `root/nope` → `no such file or directory`
     - host `root/.secrets`, `root/run/secrets`, `root/docker.sock`, `root/hidden` (real path has `.secrets`) → `is not allowed`
+    - host `root/.SECRETS`, `root/Run/Secrets`, `root/Docker.Sock` (letter case differs) → `is not allowed`
     - container `"/data,source=/var/run"` → `must not contain ","`
+    - host `root + "/ok,readonly=false"` → `must not contain ","`
+    - container `"/data\n"` → `must not contain "," or line breaks`
+    - container `"/data\r"` → `must not contain "," or line breaks`
+    - host `root + "/ok\nx"` → `must not contain "," or line breaks`
     - container `""` → `mount host and container paths are required`
   - `TestHandleContainerRun_MountRootItself`: host == root → accepted; `mock.OnResult` key with `--mount type=bind,source=<realRoot>,target=/data` → no error.
   - `TestHandleContainerRun_EnvValueNotEchoed`: `Env: {"TOKEN": "omcp-secret-value"}`; key `run --rm --name omcp-run-abcd1234 --pull missing --network none -e TOKEN=omcp-secret-value alpine:3.20`. Three sub-cases with fresh mocks: (a) `Result{Stdout: "ok\n"}` → result does not contain the value; (b) `Result{Stderr: "docker: Error response from daemon: x\n", ExitCode: 125}` → error does not contain it; (c) DeadlineExceeded + `mock.On("kill omcp-run-abcd1234", "", nil)` → error does not contain it.
@@ -69,6 +74,7 @@ Test conventions for `tools/container_run_test.go`:
 - Files: `tools/container_run.go` (`registerContainerRun`, Description LLD §6), `tools/register.go`, `tools/schema_test.go`, `README.md`, `CLAUDE.md`
 - Tests first (`tools/schema_test.go`):
   - `TestToolsList_Required`: add `"container_run": {"image"}` (18 tools).
+  - `TestProtocolVersions_ListTools`: change the expected tool count from `17` to `18`.
   - `TestCallTool_ContainerRun`: `setRunSuffix(t, "abcd1234")`; `mock.OnResult("run --rm --name omcp-run-abcd1234 --pull missing --network none -e A=1 alpine:3.20 echo hi", docker.Result{Stdout: "hi\n"}, nil)`; call with `{"image": "alpine:3.20", "env": {"A": "1"}, "command": ["echo", "hi"]}` → not `IsError`, text contains `exited with code 0`. Second call `{"image": "alpine:3.20", "mounts": [{"host": "/x"}]}` → `IsError`, text contains `validating "arguments"`.
 - Change: add `registerContainerRun(server, exec)` as the last line of `RegisterAll`; README and CLAUDE.md exactly as LLD §7.
 - Done when: tests pass; README tool count, tables and Configuration section match the code; CLAUDE.md says 18 tools and has the new decision line.

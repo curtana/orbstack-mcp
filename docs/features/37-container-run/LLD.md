@@ -10,7 +10,7 @@
 | `tools/container_run.go` (새) | args, 핸들러, 등록, 마운트 검사, 출력 자르기 |
 | `tools/container_run_test.go` (새) | 핸들러 테스트 |
 | `tools/register.go` | `registerContainerRun(server, exec)` (맨 끝) |
-| `tools/schema_test.go` | 필수 표에 `container_run`, CallTool 테스트 |
+| `tools/schema_test.go` | 필수 표에 `container_run`, CallTool 테스트, `TestProtocolVersions_ListTools`의 도구 수 `17` → `18` |
 | `README.md`, `CLAUDE.md` | §7 |
 
 `main.go`, 다른 도구 파일은 바꾸지 않는다.
@@ -138,15 +138,19 @@ func registerContainerRun(server *mcp.Server, exec docker.Executor)
 
 `checkMount(m, roots)` (검사 순서대로):
 1. `m.Host == "" || m.Container == ""` → `mount host and container paths are required`
-2. `strings.Contains(m.Container, ",")` → `mount paths must not contain ","`
+2. `strings.ContainsAny(m.Host, ",\r\n") || strings.ContainsAny(m.Container, ",\r\n")` → `mount paths must not contain "," or line breaks`
 3. `!filepath.IsAbs(m.Host)` → `mount host path %q must be absolute`
 4. `clean := filepath.Clean(m.Host)`; `blockedPath(clean)` → `mount host path %q is not allowed (.secrets, run/secrets or docker.sock)`
 5. `real, err := filepath.EvalSymlinks(clean)`; 실패 → `mount host path %q: %w`
-6. `blockedPath(real)` → 4와 같은 오류. `strings.Contains(real, ",")` → 2와 같은 오류.
+6. `blockedPath(real)` → 4와 같은 오류. `strings.ContainsAny(real, ",\r\n")` → 2와 같은 오류(심볼릭 링크가 가리키는 실제 경로에 든 경우).
 7. 어떤 루트 `r`에 대해 `real == r || strings.HasPrefix(real, r+string(filepath.Separator))`가 아니면 → `mount host path %q is outside ORBSTACK_MCP_MOUNT_ROOTS`
 8. 돌려줌: `"type=bind,source=" + real + ",target=" + m.Container`, `m.ReadOnly`면 `+ ",readonly"`.
 
-`blockedPath(p)`: `strings.Contains(p, ".secrets") || strings.Contains(p, "run/secrets") || strings.Contains(p, "docker.sock")`.
+`blockedPath(p)`: `lp := strings.ToLower(p)`; `strings.Contains(lp, ".secrets") || strings.Contains(lp, "run/secrets") || strings.Contains(lp, "docker.sock")`.
+- 대소문자를 무시하는 까닭: macOS 기본 APFS는 대소문자를 가리지 않아 `root/.SECRETS`가 실제 `.secrets` 폴더를 가리키는데, `filepath.EvalSymlinks`는 적힌 대소문자를 실제 이름으로 고치지 않는다. 그래서 4단계와 6단계 모두 소문자로 바꿔 검사한다.
+- 쉼표와 줄바꿈(`\r`, `\n`)을 거절하는 까닭: `--mount` 값은 CSV로 읽혀 쉼표 뒤가 새 키가 되고(키를 덧붙이거나 덮어씀), 줄바꿈이 있으면 첫 줄만 쓰여 뒤의 `,readonly`가 조용히 빠진다.
+
+7단계 허용 루트 비교는 대소문자를 가린다(그대로 둔다). 적힌 대소문자가 루트와 다르면 루트 밖으로 보고 거절한다. 거절 쪽이라 비밀이 새지 않고, 대소문자를 무시하게 바꾸면 대소문자를 가리는 볼륨에서 다른 폴더를 루트 안으로 잘못 볼 수 있다. 클라이언트는 루트와 같은 대소문자로 적으면 된다.
 오류 문장의 `%q`는 클라이언트가 준 `m.Host`다. 허용 루트 목록은 싣지 않는다.
 
 ## 4. docker 인자
@@ -198,7 +202,7 @@ res, err := exec.ExecResult(runCtx, dockerArgs...)
 - 결과: `Started container <name> (ID <strings.TrimSpace(out)>) in the background with --rm.\nUse container_exec with container <name>, then container_stop; it is removed when it stops.`
 
 ## 6. 도구 설명 (Description)
-`Run a throwaway test container with docker run --rm. By default waits for it to finish (up to timeout seconds, then the container is killed) and returns the exit code, stdout and stderr (each cut to 16384 bytes). With detach: true it starts in the background; then use container_exec and container_stop, and it is removed when it stops. network is none unless set to bridge. Host paths in mounts must be under a root listed in the server's ORBSTACK_MCP_MOUNT_ROOTS environment variable (absolute, symlinks resolved); paths containing .secrets, run/secrets or docker.sock are refused. Env values are not echoed by this tool.`
+`Run a throwaway test container with docker run --rm. By default waits for it to finish (up to timeout seconds, then the container is killed) and returns the exit code, stdout and stderr (each cut to 16384 bytes). With detach: true it starts in the background; then use container_exec and container_stop, and it is removed when it stops. network is none unless set to bridge. Host paths in mounts must be under a root listed in the server's ORBSTACK_MCP_MOUNT_ROOTS environment variable (absolute, symlinks resolved); paths containing .secrets, run/secrets or docker.sock (any letter case), a comma or a line break are refused. Env values are not echoed by this tool.`
 
 register는 다른 도구와 같다(`return nil, nil, err` / `TextContent`).
 
@@ -212,7 +216,7 @@ README:
 ````markdown
 ### Mount roots for `container_run`
 
-`container_run` bind-mounts host paths only under the folders listed in the server's `ORBSTACK_MCP_MOUNT_ROOTS` environment variable: absolute paths separated by `:` (`~` is not expanded; symlinks are resolved). If it is unset or empty, every request with `mounts` is refused. Use dedicated test folders, not your home or workspace root: anything under a root, including secret files or sockets inside it, can be mounted. Paths containing `.secrets`, `run/secrets` or `docker.sock` are always refused.
+`container_run` bind-mounts host paths only under the folders listed in the server's `ORBSTACK_MCP_MOUNT_ROOTS` environment variable: absolute paths separated by `:` (`~` is not expanded; symlinks are resolved). If it is unset or empty, every request with `mounts` is refused. Use dedicated test folders, not your home or workspace root: anything under a root, including secret files or sockets inside it, can be mounted. Paths containing `.secrets`, `run/secrets` or `docker.sock` (in any letter case), a comma or a line break are always refused.
 
 Claude Code (if the server is already added, remove it first with `claude mcp remove --scope user orbstack`, or add the `env` key below to its entry in `~/.claude.json`):
 
@@ -239,7 +243,7 @@ Reconnect the server after changing it (Claude Code: `/mcp`; Claude Desktop: res
 `CLAUDE.md`:
 - `exposes 17 tools` → `exposes 18 tools`, `17 tool handlers` → `18 tool handlers`.
 - `docker/` 문단: `` `Exec` (stdout) and `ExecCombined` (stdout+stderr) methods `` → `` `Exec` (stdout), `ExecCombined` (stdout+stderr) and `ExecResult` (stdout, stderr and exit code separately; a non-zero exit is not an error) methods ``, 그리고 Mock 문장 뒤에 `` `ExecResult` responses are registered with `mock.OnResult("args", docker.Result{…}, err)`. ``
-- Key Design Decisions 끝에 한 줄: `` - **`container_run` is a throwaway test runner**: always `docker run --rm` with a generated name `<name_prefix>-<8 hex>`; network `none` unless `bridge`; no privileged/cap/port/host-network args; bind mounts only under `ORBSTACK_MCP_MOUNT_ROOTS` (real paths via `filepath.EvalSymlinks`; `.secrets`, `run/secrets`, `docker.sock` refused); wait mode returns exit code + stdout/stderr cut to 16384 bytes each and kills the container by name on timeout (default 60s); exit code 125 (docker failed) is an error; `detach` hands off to `container_exec`/`container_stop` ``
+- Key Design Decisions 끝에 한 줄: `` - **`container_run` is a throwaway test runner**: always `docker run --rm` with a generated name `<name_prefix>-<8 hex>`; network `none` unless `bridge`; no privileged/cap/port/host-network args; bind mounts only under `ORBSTACK_MCP_MOUNT_ROOTS` (real paths via `filepath.EvalSymlinks`; `.secrets`, `run/secrets`, `docker.sock` refused in any letter case; `,` and line breaks refused); wait mode returns exit code + stdout/stderr cut to 16384 bytes each and kills the container by name on timeout (default 60s); exit code 125 (docker failed) is an error; `detach` hands off to `container_exec`/`container_stop` ``
 
 ## 8. 오류 처리 요약
 | 경우 | 결과 |
@@ -250,3 +254,11 @@ Reconnect the server after changing it (Claude Code: `/mcp`; Claude Desktop: res
 | 기다리기, 시간 초과·취소 | `kill <name>` 뒤 오류 + 부분 출력 |
 | docker 실행 불가 | `run failed: …` |
 | 띄워 두기 실패 | `run failed: docker run: exit status N: <stderr>` |
+
+## 바뀐 것
+- 2026-12-14, 설계 검수 1회차 반려(`reviews/design-1.md`) 반영:
+  - R1: `blockedPath`가 소문자로 바꾼 경로를 검사한다(§3). WO Task 3에 `.SECRETS`·`Run/Secrets`·`Docker.Sock` 거절 시험을 더했다. SRS FR-8·AC-5, HLD, 도구 설명(§6), README·CLAUDE.md 문장(§7)에 "대소문자 무시"를 적었다.
+  - M1: `TestProtocolVersions_ListTools`의 도구 수 17 → 18을 바꿀 파일 표와 WO Task 5에 넣었다.
+  - M2: `host`·`container`(와 실제 경로)의 `\r`·`\n`을 쉼표처럼 거절한다(§3 2·6단계, 오류 `mount paths must not contain "," or line breaks`). WO Task 3에 시험을 더했다.
+  - M3: 허용 루트 비교는 대소문자를 가리는 채로 둔다(§3 끝에 근거).
+  - M6: 2단계가 `host`의 쉼표도 보게 하여 SRS FR-8 문구("`host`·`container`")와 맞췄다.

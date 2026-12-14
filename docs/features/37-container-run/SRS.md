@@ -43,9 +43,9 @@ AI 클라이언트가 하게 되는 일: **조작**. 새 컨테이너 하나를 
 - FR-8 마운트 안전 조건(이슈 본문의 요청):
   - 허용 목록은 서버 프로세스의 환경 변수 `ORBSTACK_MCP_MOUNT_ROOTS`(절대 경로를 `:`로 구분)에서 읽는다. 비었거나 없으면 마운트가 있는 요청은 모두 거절한다(마운트 없는 실행은 된다).
   - `host`는 절대 경로여야 한다.
-  - `host`(정리한 경로)나 실제 경로에 `.secrets`, `run/secrets`, `docker.sock`이 들어 있으면 거절한다.
+  - `host`(정리한 경로)나 실제 경로에 `.secrets`, `run/secrets`, `docker.sock`이 들어 있으면 대소문자와 상관없이 거절한다(macOS 기본 APFS는 대소문자를 가리지 않아 `.SECRETS`도 같은 폴더다).
   - `host`를 `filepath.EvalSymlinks`로 실제 경로로 바꾸고(없는 경로면 거절), 그 실제 경로가 허용 루트(이것도 실제 경로로 바꿈) 자신이거나 그 아래일 때만 받는다. `..`와 심볼릭 링크로 밖을 가리키는 경로는 여기서 걸린다. docker에는 검사한 실제 경로를 넘긴다.
-  - `host`·`container`에 `,`가 있으면 거절한다(`--mount` 값은 쉼표로 키를 나누므로, 쉼표가 있으면 `source`를 덮어쓸 수 있다).
+  - `host`·`container`, 또는 `host`의 실제 경로에 `,`나 줄바꿈(`\r`, `\n`)이 있으면 거절한다(`--mount` 값은 CSV로 읽혀 쉼표로 키를 나누므로 쉼표가 있으면 `source`를 덮어쓸 수 있고, 줄바꿈이 있으면 첫 줄만 쓰여 `readonly`가 빠질 수 있다).
   - 거절은 docker를 부르기 전에 하고, 오류 문장에 허용 루트 목록은 싣지 않는다.
 - FR-9 `env`: `-e 이름=값`으로 넘긴다. 이름이 비었거나 `=`를 담으면 이름만 적은 오류로 거절한다(docker의 오류 문장이 값을 되풀이하지 않게). 도구 자신이 만드는 결과·오류 문장에는 env 값을 싣지 않는다.
 
@@ -71,7 +71,7 @@ AI 클라이언트가 하게 되는 일: **조작**. 새 컨테이너 하나를 
 - AC-2 띄워 두기: `run -d --rm …`을 부르고 이름·ID를 돌려준다. `timeout`은 인자에 영향을 주지 않는다.
 - AC-3 시간 초과: `docker kill <그 이름>`을 부르고 `IsError`를 낸다. 다른 이름은 건드리지 않는다.
 - AC-4 출력 자르기 표시가 정확하다.
-- AC-5 거절: 허용 목록 없음, 상대 경로, 루트 밖, `..`/심볼릭 링크로 밖, 없는 경로, `.secrets`·`run/secrets`·`docker.sock`, 쉼표, `network`이 `none`/`bridge` 밖, `image` 빈값·`-` 시작, env 이름 잘못. 모두 docker를 부르지 않는다(`len(mock.Calls()) == 0`).
+- AC-5 거절: 허용 목록 없음, 상대 경로, 루트 밖, `..`/심볼릭 링크로 밖, 없는 경로, `.secrets`·`run/secrets`·`docker.sock`(대소문자만 다른 것 포함), 쉼표·줄바꿈, `network`이 `none`/`bridge` 밖, `image` 빈값·`-` 시작, env 이름 잘못. 모두 docker를 부르지 않는다(`len(mock.Calls()) == 0`).
 - AC-6 env 값이 결과·오류 문장에 나오지 않는다.
 - AC-7 `tools/list` 18개, `container_run`의 필수는 `image`뿐. README·CLAUDE.md가 코드와 맞는다. 전체 확인 명령 통과.
 - AC-8 실제 확인(검증팀): 임시 폴더를 루트로 두고 마운트 → 읽기 → 호스트에서 고치기·지우기 → 다시 읽기가 맞고, 띄워 두기 → `container_exec` → `container_stop` 뒤 `omcp-verify-37-…` 컨테이너가 남지 않는다.
