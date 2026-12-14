@@ -59,7 +59,7 @@ Test conventions for `tools/container_run_test.go`:
     - host `root + "/ok\nx"` → `must not contain "," or line breaks`
     - container `""` → `mount host and container paths are required`
   - `TestHandleContainerRun_MountRootItself`: host == root → accepted; `mock.OnResult` key with `--mount type=bind,source=<realRoot>,target=/data` → no error.
-  - `TestHandleContainerRun_EnvValueNotEchoed`: `Env: {"TOKEN": "omcp-secret-value"}`; key `run --rm --name omcp-run-abcd1234 --pull missing --network none -e TOKEN=omcp-secret-value alpine:3.20`. Three sub-cases with fresh mocks: (a) `Result{Stdout: "ok\n"}` → result does not contain the value; (b) `Result{Stderr: "docker: Error response from daemon: x\n", ExitCode: 125}` → error does not contain it; (c) DeadlineExceeded + `mock.On("kill omcp-run-abcd1234", "", nil)` → error does not contain it.
+  - `TestHandleContainerRun_EnvValueNotEchoed`: test constant `secret` (value `omcp-secret-value`), `Env: {"TOKEN": secret}`; key `run --rm --name omcp-run-abcd1234 --pull missing --network none -e TOKEN=<secret> alpine:3.20`, where `<secret>` is replaced by the constant's value. Three sub-cases with fresh mocks: (a) `Result{Stdout: "ok\n"}` → result does not contain the value; (b) `Result{Stderr: "docker: Error response from daemon: x\n", ExitCode: 125}` → error does not contain it; (c) DeadlineExceeded + `mock.On("kill omcp-run-abcd1234", "", nil)` → error does not contain it.
 - Change: LLD §3 checks and `checkMount`/`mountRoots`/`blockedPath`/`foldPath`.
 - Done when: tests pass.
 
