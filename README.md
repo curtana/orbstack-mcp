@@ -6,7 +6,7 @@ Built with Go using the [official MCP Go SDK](https://github.com/modelcontextpro
 
 ## Features
 
-- **17 tools** for comprehensive container management
+- **18 tools** for comprehensive container management
 - Works with OrbStack's Docker runtime out of the box
 - Compose project awareness (grouping, project-level operations)
 - Safe execution: no shell injection, commands run via `exec.CommandContext`
@@ -66,6 +66,31 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 }
 ```
 
+### Mount roots for `container_run`
+
+`container_run` bind-mounts host paths only under the folders listed in the server's `ORBSTACK_MCP_MOUNT_ROOTS` environment variable: absolute paths separated by `:` (`~` is not expanded; symlinks are resolved). If it is unset or empty, every request with `mounts` is refused. Use dedicated test folders, not your home or workspace root: anything under a root, including secret files or sockets inside it, can be mounted. Paths containing `.secrets`, `run/secrets` or `docker.sock` (in any letter case), a comma or a line break are always refused.
+
+Claude Code (if the server is already added, remove it first with `claude mcp remove --scope user orbstack`, or add the `env` key below to its entry in `~/.claude.json`):
+
+```bash
+claude mcp add --scope user orbstack -e ORBSTACK_MCP_MOUNT_ROOTS=/Users/you/mcp-mount-test -- ~/.local/bin/orbstack-mcp
+```
+
+Claude Desktop (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "orbstack": {
+      "command": "/path/to/orbstack-mcp",
+      "env": { "ORBSTACK_MCP_MOUNT_ROOTS": "/Users/you/mcp-mount-test" }
+    }
+  }
+}
+```
+
+Reconnect the server after changing it (Claude Code: `/mcp`; Claude Desktop: restart the app).
+
 ## Tools
 
 ### Core
@@ -108,6 +133,7 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 | `container_start` | Start one stopped container (`docker start`). |
 | `container_stop` | Stop one running container (`docker stop`, default 10s timeout). |
 | `compose_service` | `up`, `stop` or `restart` one service of a Compose project. Only that service changes (`--no-deps` for up/restart). On `up`, `build: true` rebuilds its image first. `up` does not start the services it depends on (up them too or use `compose_up`). Working directory as in `compose_up`. |
+| `container_run` | Run a throwaway test container (`docker run --rm`). Waits and returns exit code, stdout, stderr (each cut to 16384 bytes; killed after `timeout`), or with `detach: true` starts it for `container_exec` and `container_stop`. Network `none` by default. Mounts only under `ORBSTACK_MCP_MOUNT_ROOTS` (see Configuration). |
 
 ### OrbStack
 
@@ -135,6 +161,7 @@ Add to your Cursor MCP settings (`.cursor/mcp.json`):
 | `container_start` | `container` | — |
 | `container_stop` | `container` | — |
 | `compose_service` | `project`, `service`, `action` (`up`/`stop`/`restart`) | `working_dir` (discovered from containers), `build` (false, `up` only) |
+| `container_run` | `image` | `command` (image's), `detach` (false), `user`, `read_only` (false), `mounts` (`[{host, container, ro}]`), `env` (`{name: value}`), `network` (`none`; or `bridge`), `pull` (`missing`), `name_prefix` (`omcp-run`), `timeout` (60 seconds, not with `detach`) |
 | `orbstack_status` | — | — |
 
 ## Development
