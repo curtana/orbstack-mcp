@@ -51,6 +51,7 @@ Test conventions for `tools/container_run_test.go`:
     - host `root/nope` → `no such file or directory`
     - host `root/.secrets`, `root/run/secrets`, `root/docker.sock`, `root/hidden` (real path has `.secrets`) → `is not allowed`
     - host `root/.SECRETS`, `root/Run/Secrets`, `root/Docker.Sock` (letter case differs) → `is not allowed`
+    - host `root/.\u017fecrets`, `root/run/\u017fecrets`, `root/docker.\u017fock` (U+017F LONG S, folds to `s`) and `root/docker.soc\u212a` (U+212A KELVIN SIGN, folds to `k`) → `is not allowed`. Write these as Go escapes in the test source. They are rejected at LLD §3 step 4 (before the path is resolved), so the result is the same on case-sensitive volumes.
     - container `"/data,source=/var/run"` → `must not contain ","`
     - host `root + "/ok,readonly=false"` → `must not contain ","`
     - container `"/data\n"` → `must not contain "," or line breaks`
@@ -59,7 +60,7 @@ Test conventions for `tools/container_run_test.go`:
     - container `""` → `mount host and container paths are required`
   - `TestHandleContainerRun_MountRootItself`: host == root → accepted; `mock.OnResult` key with `--mount type=bind,source=<realRoot>,target=/data` → no error.
   - `TestHandleContainerRun_EnvValueNotEchoed`: `Env: {"TOKEN": "omcp-secret-value"}`; key `run --rm --name omcp-run-abcd1234 --pull missing --network none -e TOKEN=omcp-secret-value alpine:3.20`. Three sub-cases with fresh mocks: (a) `Result{Stdout: "ok\n"}` → result does not contain the value; (b) `Result{Stderr: "docker: Error response from daemon: x\n", ExitCode: 125}` → error does not contain it; (c) DeadlineExceeded + `mock.On("kill omcp-run-abcd1234", "", nil)` → error does not contain it.
-- Change: LLD §3 checks and `checkMount`/`mountRoots`/`blockedPath`.
+- Change: LLD §3 checks and `checkMount`/`mountRoots`/`blockedPath`/`foldPath`.
 - Done when: tests pass.
 
 ## Task 4 — Detach mode

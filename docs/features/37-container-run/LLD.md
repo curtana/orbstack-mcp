@@ -146,8 +146,32 @@ func registerContainerRun(server *mcp.Server, exec docker.Executor)
 7. 어떤 루트 `r`에 대해 `real == r || strings.HasPrefix(real, r+string(filepath.Separator))`가 아니면 → `mount host path %q is outside ORBSTACK_MCP_MOUNT_ROOTS`
 8. 돌려줌: `"type=bind,source=" + real + ",target=" + m.Container`, `m.ReadOnly`면 `+ ",readonly"`.
 
-`blockedPath(p)`: `lp := strings.ToLower(p)`; `strings.Contains(lp, ".secrets") || strings.Contains(lp, "run/secrets") || strings.Contains(lp, "docker.sock")`.
-- 대소문자를 무시하는 까닭: macOS 기본 APFS는 대소문자를 가리지 않아 `root/.SECRETS`가 실제 `.secrets` 폴더를 가리키는데, `filepath.EvalSymlinks`는 적힌 대소문자를 실제 이름으로 고치지 않는다. 그래서 4단계와 6단계 모두 소문자로 바꿔 검사한다.
+`foldPath(p string) string`: 각 rune을 `unicode.SimpleFold` 순환(orbit)에서 가장 작은 rune으로 바꾼다(유니코드 단순 대소문자 접기, `strings.EqualFold`와 같은 기준).
+
+```go
+func foldPath(p string) string {
+	var b strings.Builder
+	for _, r := range p {
+		m := r
+		for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
+			if f < m {
+				m = f
+			}
+		}
+		b.WriteRune(m)
+	}
+	return b.String()
+}
+```
+
+`blockedPath(p)`: `fp := foldPath(p)`; `strings.Contains(fp, foldPath(".secrets")) || strings.Contains(fp, foldPath("run/secrets")) || strings.Contains(fp, foldPath("docker.sock"))`. (검사 단어도 같은 함수로 접는다. 결과는 `.SECRETS`, `RUN/SECRETS`, `DOCKER.SOCK`이다.)
+- 대소문자를 무시하는 까닭: macOS 기본 APFS는 유니코드 대소문자 접기로 이름을 비교해 `root/.SECRETS`, `root/.ſecrets`가 실제 `.secrets` 폴더를 가리키는데, `filepath.EvalSymlinks`는 적힌 글자를 실제 이름으로 고치지 않는다. 그래서 4단계와 6단계 모두 접은 경로로 검사한다.
+- 접기 근거(Go `unicode.SimpleFold` 순환, Unicode CaseFolding.txt의 C·S 항목):
+  - `S`(U+0053) → `s`(U+0073) → `ſ`(U+017F, LONG S) → `S`. 가장 작은 rune은 `S`라서 `ſ`, `s`, `S`가 모두 `S`가 된다. 그래서 `.ſecrets`, `run/ſecrets`, `docker.ſock`이 막힌다.
+  - `K`(U+004B) → `k`(U+006B) → `K`(U+212A, KELVIN SIGN) → `K`. 셋 다 `K`가 되어 `docker.socK`가 막힌다.
+  - `.`, `/`는 순환이 없어 그대로다.
+- `foldPath`를 고른 까닭: 접기의 정의(단순 접기 순환)를 그대로 써서 글자마다 따로 따질 필요가 없다. 검증팀 예시 `strings.ToLower(strings.ToUpper(p))`도 `ſ`·`K`에는 같은 결과를 내지만, 대소문자 변환(mapping)을 두 번 거친 것이지 접기 자체가 아니라서 다른 글자에서 같다는 보장을 따로 확인해야 한다. `strings.EqualFold`는 같은 기준이지만 경로 안의 부분 문자열 검사(`Contains`)에 바로 쓸 수 없어 접은 문자열을 만든다.
+- 완전 접기(ß→ss, 합자 ﬀ·ﬁ·ﬂ·ﬃ·ﬄ·ﬅ·ﬆ→ff·fi·fl·ffi·ffl·st)는 필요 없다. 여러 글자로 펼쳐지는 접기 중 ASCII가 되는 것은 `ss`, `ff`, `fi`, `fl`, `ffi`, `ffl`, `st`뿐인데, `.secrets`·`run/secrets`·`docker.sock`에는 이 글자 조합이 없어 그런 글자가 든 이름은 막을 이름과 같아질 수 없다.
 - 쉼표와 줄바꿈(`\r`, `\n`)을 거절하는 까닭: `--mount` 값은 CSV로 읽혀 쉼표 뒤가 새 키가 되고(키를 덧붙이거나 덮어씀), 줄바꿈이 있으면 첫 줄만 쓰여 뒤의 `,readonly`가 조용히 빠진다.
 
 7단계 허용 루트 비교는 대소문자를 가린다(그대로 둔다). 적힌 대소문자가 루트와 다르면 루트 밖으로 보고 거절한다. 거절 쪽이라 비밀이 새지 않고, 대소문자를 무시하게 바꾸면 대소문자를 가리는 볼륨에서 다른 폴더를 루트 안으로 잘못 볼 수 있다. 클라이언트는 루트와 같은 대소문자로 적으면 된다.
@@ -262,3 +286,5 @@ Reconnect the server after changing it (Claude Code: `/mcp`; Claude Desktop: res
   - M2: `host`·`container`(와 실제 경로)의 `\r`·`\n`을 쉼표처럼 거절한다(§3 2·6단계, 오류 `mount paths must not contain "," or line breaks`). WO Task 3에 시험을 더했다.
   - M3: 허용 루트 비교는 대소문자를 가리는 채로 둔다(§3 끝에 근거).
   - M6: 2단계가 `host`의 쉼표도 보게 하여 SRS FR-8 문구("`host`·`container`")와 맞췄다.
+- 2026-12-14, 설계 검수 2회차 반려(`reviews/design-2.md`) 반영:
+  - R1': `blockedPath`가 `strings.ToLower` 대신 `foldPath`(유니코드 단순 대소문자 접기, `unicode.SimpleFold` 순환의 가장 작은 rune)로 접은 경로를 검사한다(§3). `ſ`(U+017F)·`K`(U+212A) 근거와 완전 접기가 필요 없는 까닭을 §3에 적었다. HLD 이름 검사 문장에 같은 기준을 덧붙였다. WO Task 3에 `root/.ſecrets`·`root/run/ſecrets`·`root/docker.ſock`·`root/docker.soc` + U+212A 거절 시험을 더했다. 다른 검사·인자·문구는 바꾸지 않았다.
