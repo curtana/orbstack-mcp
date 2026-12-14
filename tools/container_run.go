@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/otsukatsuka/orbstack-mcp/docker"
@@ -52,9 +53,18 @@ var runSuffix = func() string {
 }
 
 func handleContainerRun(ctx context.Context, exec docker.Executor, args containerRunArgs) (string, error) {
+	if args.Image == "" {
+		return "", fmt.Errorf("image is required")
+	}
+	if strings.HasPrefix(args.Image, "-") {
+		return "", fmt.Errorf("image %q must not start with \"-\"", args.Image)
+	}
 	network := args.Network
 	if network == "" {
 		network = "none"
+	}
+	if network != "none" && network != "bridge" {
+		return "", fmt.Errorf("network must be \"none\" or \"bridge\", got %q", network)
 	}
 	pull := args.Pull
 	if pull == "" {
@@ -66,10 +76,18 @@ func handleContainerRun(ctx context.Context, exec docker.Executor, args containe
 		names = append(names, k)
 	}
 	sort.Strings(names)
+	for _, k := range names {
+		if k == "" || strings.Contains(k, "=") {
+			return "", fmt.Errorf("env name %q is invalid", k)
+		}
+	}
 
 	var specs []string
 	if len(args.Mounts) > 0 {
 		roots := mountRoots()
+		if len(roots) == 0 {
+			return "", fmt.Errorf("mounts are refused: ORBSTACK_MCP_MOUNT_ROOTS is not set")
+		}
 		for _, m := range args.Mounts {
 			spec, err := checkMount(m, roots)
 			if err != nil {
@@ -152,13 +170,30 @@ func mountRoots() []string {
 
 // checkMount checks a mount against the allowed roots and returns the --mount value.
 func checkMount(m runMount, roots []string) (string, error) {
+	errBadChar := fmt.Errorf("mount paths must not contain \",\" or line breaks")
+	if m.Host == "" || m.Container == "" {
+		return "", fmt.Errorf("mount host and container paths are required")
+	}
+	if strings.ContainsAny(m.Host, ",\r\n") || strings.ContainsAny(m.Container, ",\r\n") {
+		return "", errBadChar
+	}
 	if !filepath.IsAbs(m.Host) {
 		return "", fmt.Errorf("mount host path %q must be absolute", m.Host)
 	}
+	errBlocked := fmt.Errorf("mount host path %q is not allowed (.secrets, run/secrets or docker.sock)", m.Host)
 	clean := filepath.Clean(m.Host)
+	if blockedPath(clean) {
+		return "", errBlocked
+	}
 	real, err := filepath.EvalSymlinks(clean)
 	if err != nil {
 		return "", fmt.Errorf("mount host path %q: %w", m.Host, err)
+	}
+	if blockedPath(real) {
+		return "", errBlocked
+	}
+	if strings.ContainsAny(real, ",\r\n") {
+		return "", errBadChar
 	}
 	inside := false
 	for _, r := range roots {
@@ -175,6 +210,31 @@ func checkMount(m runMount, roots []string) (string, error) {
 		spec += ",readonly"
 	}
 	return spec, nil
+}
+
+// foldPath replaces each rune with the smallest rune of its unicode.SimpleFold
+// orbit (Unicode simple case folding, the same rule as strings.EqualFold).
+func foldPath(p string) string {
+	var b strings.Builder
+	for _, r := range p {
+		m := r
+		for f := unicode.SimpleFold(r); f != r; f = unicode.SimpleFold(f) {
+			if f < m {
+				m = f
+			}
+		}
+		b.WriteRune(m)
+	}
+	return b.String()
+}
+
+// blockedPath reports whether p contains .secrets, run/secrets or docker.sock
+// in any letter case (APFS compares names with case folding).
+func blockedPath(p string) bool {
+	fp := foldPath(p)
+	return strings.Contains(fp, foldPath(".secrets")) ||
+		strings.Contains(fp, foldPath("run/secrets")) ||
+		strings.Contains(fp, foldPath("docker.sock"))
 }
 
 // truncateOutput keeps the first runOutputLimit bytes of s (not cutting a UTF-8
