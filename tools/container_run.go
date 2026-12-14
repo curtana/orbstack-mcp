@@ -15,6 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/otsukatsuka/orbstack-mcp/docker"
 )
 
@@ -275,4 +276,19 @@ func formatStreams(r docker.Result) string {
 	writeStream("stdout", r.Stdout)
 	writeStream("stderr", r.Stderr)
 	return b.String()
+}
+
+func registerContainerRun(server *mcp.Server, exec docker.Executor) {
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "container_run",
+		Description: "Run a throwaway test container with docker run --rm. By default waits for it to finish (up to timeout seconds, then the container is killed) and returns the exit code, stdout and stderr (each cut to 16384 bytes). With detach: true it starts in the background; then use container_exec and container_stop, and it is removed when it stops. network is none unless set to bridge. Host paths in mounts must be under a root listed in the server's ORBSTACK_MCP_MOUNT_ROOTS environment variable (absolute, symlinks resolved); paths containing .secrets, run/secrets or docker.sock (any letter case), a comma or a line break are refused. Env values are not echoed by this tool.",
+	}, func(ctx context.Context, req *mcp.CallToolRequest, args containerRunArgs) (*mcp.CallToolResult, any, error) {
+		result, err := handleContainerRun(ctx, exec, args)
+		if err != nil {
+			return nil, nil, err
+		}
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: result}},
+		}, nil, nil
+	})
 }

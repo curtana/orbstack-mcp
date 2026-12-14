@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 17 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
+orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 18 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
 
 ## How We Work
 
@@ -30,14 +30,14 @@ Three-layer design:
 ```
 main.go → mcp.Server (stdio transport)
   ↓
-tools/  → 17 tool handlers + registration
+tools/  → 18 tool handlers + registration
   ↓
 docker/ → Executor interface (CLI impl + Mock for tests)
 ```
 
 **Entry point** (`main.go`): Creates `mcp.Server`, injects the `docker.CLI` executors for docker (`docker.NewCLI`) and orbctl (`docker.NewOrbctlCLI`), registers all tools via `tools.RegisterAll()`, runs stdio transport.
 
-**`docker/` package**: Defines the `Executor` interface with `Exec` (stdout) and `ExecCombined` (stdout+stderr) methods. `CLI` is the real implementation using `exec.CommandContext`. `Mock` is for tests — register expected command→output pairs with `mock.On("args", output, err)`. `CLI` runs the binary it was created for (`docker` or `orbctl`); tests use a separate `Mock` for each.
+**`docker/` package**: Defines the `Executor` interface with `Exec` (stdout), `ExecCombined` (stdout+stderr) and `ExecResult` (stdout, stderr and exit code separately; a non-zero exit is not an error) methods. `CLI` is the real implementation using `exec.CommandContext`. `Mock` is for tests — register expected command→output pairs with `mock.On("args", output, err)`. `ExecResult` responses are registered with `mock.OnResult("args", docker.Result{…}, err)`. `CLI` runs the binary it was created for (`docker` or `orbctl`); tests use a separate `Mock` for each.
 
 **`tools/` package**: Each tool file follows a consistent pattern:
 1. `xxxArgs` struct with `json` + `jsonschema` tags (schema auto-generated from struct tags)
@@ -61,3 +61,4 @@ All tools return text (not structured data). The register function returns the h
 - **OrbStack and per-service control**: `orbstack_status` is read-only and stops at the first failing command (e.g. `orbctl status` prints `Stopped`); `container_start`/`container_stop` change one container; `compose_service` changes one service (`up -d --no-deps`, `stop`, `restart --no-deps`); `compose_up` and `compose_service` up add `--build` when `build: true`
 - **Mock keyed by joined args**: `docker.Mock` uses `strings.Join(args, " ")` as lookup key — test registrations must match exact arg strings
 - **Input validation errors are tool results**: since go-sdk v1.5.0 a missing required key or a wrong argument type returns `IsError: true` with the SDK's `validating "arguments": …` text (not JSON-RPC -32602); empty required values are rejected by the handlers with their own message
+- **`container_run` is a throwaway test runner**: always `docker run --rm` with a generated name `<name_prefix>-<8 hex>`; network `none` unless `bridge`; no privileged/cap/port/host-network args; bind mounts only under `ORBSTACK_MCP_MOUNT_ROOTS` (real paths via `filepath.EvalSymlinks`; `.secrets`, `run/secrets`, `docker.sock` refused in any letter case; `,` and line breaks refused); wait mode returns exit code + stdout/stderr cut to 16384 bytes each and kills the container by name on timeout (default 60s); exit code 125 (docker failed) is an error; `detach` hands off to `container_exec`/`container_stop`
