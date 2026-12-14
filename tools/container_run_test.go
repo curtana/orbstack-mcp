@@ -343,3 +343,32 @@ func TestHandleContainerRun_EnvValueNotEchoed(t *testing.T) {
 		}
 	})
 }
+
+const runDetachKey = "run -d --rm --name omcp-run-abcd1234 --pull missing --network none alpine:3.20 sleep 3600"
+
+func TestHandleContainerRun_Detach(t *testing.T) {
+	setRunSuffix(t, "abcd1234")
+	mock := docker.NewMock()
+	mock.On(runDetachKey, "0123abcd\n", nil)
+
+	out, err := handleContainerRun(context.Background(), mock, containerRunArgs{Image: "alpine:3.20", Command: []string{"sleep", "3600"}, Detach: true, Timeout: 1})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	mustContain(t, out, "Started container omcp-run-abcd1234 (ID 0123abcd)", "container_exec", "container_stop")
+	if n := len(mock.Calls()); n != 1 {
+		t.Errorf("expected 1 call, got %d", n)
+	}
+}
+
+func TestHandleContainerRun_DetachFails(t *testing.T) {
+	setRunSuffix(t, "abcd1234")
+	mock := docker.NewMock()
+	mock.On(runDetachKey, "", errors.New("docker run: exit status 125: Conflict"))
+
+	_, err := handleContainerRun(context.Background(), mock, containerRunArgs{Image: "alpine:3.20", Command: []string{"sleep", "3600"}, Detach: true})
+	if err == nil {
+		t.Fatal("expected error")
+	}
+	mustContain(t, err.Error(), "run failed", "Conflict")
+}

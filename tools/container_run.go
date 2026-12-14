@@ -123,6 +123,14 @@ func handleContainerRun(ctx context.Context, exec docker.Executor, args containe
 	dockerArgs = append(dockerArgs, args.Image)
 	dockerArgs = append(dockerArgs, args.Command...)
 
+	if args.Detach {
+		out, err := exec.Exec(ctx, dockerArgs...)
+		if err != nil {
+			return "", fmt.Errorf("run failed: %w", err)
+		}
+		return fmt.Sprintf("Started container %s (ID %s) in the background with --rm.\nUse container_exec with container %s, then container_stop; it is removed when it stops.", name, strings.TrimSpace(out), name), nil
+	}
+
 	timeout := args.Timeout
 	if timeout <= 0 {
 		timeout = runDefaultTimeout
