@@ -3,6 +3,7 @@ package docker
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"os/exec"
 )
@@ -38,4 +39,26 @@ func (c *CLI) ExecCombined(ctx context.Context, args ...string) (string, error) 
 		return "", fmt.Errorf("%s %s: %w: %s", c.name, args[0], err, combined.String())
 	}
 	return combined.String(), nil
+}
+
+func (c *CLI) ExecResult(ctx context.Context, args ...string) (Result, error) {
+	cmd := exec.CommandContext(ctx, c.name, args...)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+	res := Result{Stdout: stdout.String(), Stderr: stderr.String()}
+	if err == nil {
+		return res, nil
+	}
+	res.ExitCode = -1
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return res, fmt.Errorf("%s %s: %w", c.name, args[0], ctxErr)
+	}
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		res.ExitCode = exitErr.ExitCode()
+		return res, nil
+	}
+	return res, fmt.Errorf("%s %s: %w", c.name, args[0], err)
 }

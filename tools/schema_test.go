@@ -64,6 +64,7 @@ func TestToolsList_Required(t *testing.T) {
 		"container_start":   {"container"},
 		"container_stop":    {"container"},
 		"compose_service":   {"project", "service", "action"},
+		"container_run":     {"image"},
 	}
 
 	session := connectTestClient(t, docker.NewMock())
@@ -193,6 +194,42 @@ func TestCallTool_MissingRequiredKeyIsError(t *testing.T) {
 	}
 }
 
+func TestCallTool_ContainerRun(t *testing.T) {
+	setRunSuffix(t, "abcd1234")
+	mock := docker.NewMock()
+	mock.OnResult("run --rm --name omcp-run-abcd1234 --pull missing --network none -e A=1 alpine:3.20 echo hi", docker.Result{Stdout: "hi\n"}, nil)
+	session := connectTestClient(t, mock)
+
+	res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "container_run", Arguments: map[string]any{
+		"image":   "alpine:3.20",
+		"env":     map[string]any{"A": "1"},
+		"command": []any{"echo", "hi"},
+	}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.IsError {
+		t.Fatalf("unexpected IsError result: %+v", res.Content)
+	}
+	if text := res.Content[0].(*mcp.TextContent).Text; !strings.Contains(text, "exited with code 0") {
+		t.Errorf("expected 'exited with code 0', got:\n%s", text)
+	}
+
+	res, err = session.CallTool(context.Background(), &mcp.CallToolParams{Name: "container_run", Arguments: map[string]any{
+		"image":  "alpine:3.20",
+		"mounts": []any{map[string]any{"host": "/x"}},
+	}})
+	if err != nil {
+		t.Fatalf("expected IsError result, got protocol error: %v", err)
+	}
+	if !res.IsError {
+		t.Fatal("expected IsError true")
+	}
+	if text := res.Content[0].(*mcp.TextContent).Text; !strings.Contains(text, `validating "arguments"`) {
+		t.Errorf("expected validating error, got:\n%s", text)
+	}
+}
+
 func TestProtocolVersions_ListTools(t *testing.T) {
 	for _, version := range []string{"2025-06-18", "2025-11-25", "2026-07-28"} {
 		t.Run(version, func(t *testing.T) {
@@ -204,8 +241,8 @@ func TestProtocolVersions_ListTools(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ListTools: %v", err)
 			}
-			if len(res.Tools) != 17 {
-				t.Errorf("expected 17 tools, got %d", len(res.Tools))
+			if len(res.Tools) != 18 {
+				t.Errorf("expected 18 tools, got %d", len(res.Tools))
 			}
 		})
 	}
