@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -262,5 +263,119 @@ func TestHandleComposeUp_BuildFails(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "compose up failed") || !strings.Contains(err.Error(), "failed to solve") {
 		t.Errorf("unexpected error: %v", err)
+	}
+}
+
+func TestComposeEnv(t *testing.T) {
+	tests := []struct {
+		name    string
+		env     map[string]string
+		want    []string
+		wantErr string
+	}{
+		{"nil", nil, nil, ""},
+		{"sorted", map[string]string{"B": "2", "A": "1"}, []string{"A=1", "B=2"}, ""},
+		{"empty name", map[string]string{"": "x"}, nil, `env name "" is invalid`},
+		{"name with =", map[string]string{"A=B": "x"}, nil, `env name "A=B" is invalid`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := composeEnv(tt.env)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("err = %v, want containing %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestComposeFileArgs(t *testing.T) {
+	if got := composeFileArgs("/srv/app", nil); got != nil {
+		t.Errorf("nil files: got %#v, want nil", got)
+	}
+	got := composeFileArgs("/srv/app", []string{"compose.account.yaml", "/abs/other.yaml", "sub/x.yaml"})
+	want := []string{"-f", "/srv/app/compose.account.yaml", "-f", "/abs/other.yaml", "-f", "/srv/app/sub/x.yaml"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("got %#v, want %#v", got, want)
+	}
+}
+
+func TestHandleComposeUp_FilesEnv(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("compose --project-directory /srv/app -p acct-a1 -f /srv/app/compose.account.yaml up -d --build", "Container acct-a1-app-1 Started\n", nil)
+
+	result, err := handleComposeUp(context.Background(), mock, composeUpArgs{
+		Project:    "acct-a1",
+		WorkingDir: "/srv/app",
+		Files:      []string{"compose.account.yaml"},
+		Env:        map[string]string{"APP_ACCT": "a1", "APP_ACCT_PORT": "18080"},
+		Build:      true,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(mock.Calls()) != 1 {
+		t.Errorf("calls = %d, want 1", len(mock.Calls()))
+	}
+	if want := []string{"APP_ACCT=a1", "APP_ACCT_PORT=18080"}; !reflect.DeepEqual(mock.Envs()[0], want) {
+		t.Errorf("env = %#v, want %#v", mock.Envs()[0], want)
+	}
+	if !strings.Contains(result, `Compose project "acct-a1" started (workdir: /srv/app)`) {
+		t.Errorf("unexpected result: %s", result)
+	}
+	if strings.Contains(result, "18080") {
+		t.Errorf("result must not contain env values: %s", result)
+	}
+}
+
+func TestHandleComposeUp_FilesDiscovered(t *testing.T) {
+	mock := newComposeServiceMock()
+	key := "compose --project-directory /home/user/myproject -p myproject -f /home/user/myproject/a.yaml -f /home/user/myproject/b.yaml up -d web"
+	mock.On(key, "", nil)
+
+	if _, err := handleComposeUp(context.Background(), mock, composeUpArgs{
+		Project:  "myproject",
+		Files:    []string{"a.yaml", "b.yaml"},
+		Services: []string{"web"},
+	}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := lastCall(mock); got != key {
+		t.Errorf("last call = %q, want %q", got, key)
+	}
+}
+
+func TestHandleComposeUp_InvalidEnvName(t *testing.T) {
+	mock := docker.NewMock()
+	_, err := handleComposeUp(context.Background(), mock, composeUpArgs{
+		Project:    "acct-a1",
+		WorkingDir: "/srv/app",
+		Env:        map[string]string{"A=B": "x"},
+	})
+	if err == nil || !strings.Contains(err.Error(), `env name "A=B" is invalid`) {
+		t.Fatalf("err = %v, want env name error", err)
+	}
+	if len(mock.Calls()) != 0 {
+		t.Errorf("calls = %d, want 0", len(mock.Calls()))
+	}
+}
+
+func TestHandleComposeUp_NoEnvPassesNil(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("compose --project-directory /srv/app -p myproject up -d", "", nil)
+
+	if _, err := handleComposeUp(context.Background(), mock, composeUpArgs{Project: "myproject", WorkingDir: "/srv/app"}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if want := [][]string{nil}; !reflect.DeepEqual(mock.Envs(), want) {
+		t.Errorf("Envs() = %#v, want %#v", mock.Envs(), want)
 	}
 }
