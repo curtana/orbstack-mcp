@@ -379,3 +379,39 @@ func TestHandleComposeUp_NoEnvPassesNil(t *testing.T) {
 		t.Errorf("Envs() = %#v, want %#v", mock.Envs(), want)
 	}
 }
+
+func TestHandleComposeDown_FilesEnv(t *testing.T) {
+	mock := newComposeServiceMock()
+	key := "compose --project-directory /home/user/myproject -p myproject -f /home/user/myproject/compose.account.yaml down --volumes"
+	mock.On(key, "", nil)
+
+	if _, err := handleComposeDown(context.Background(), mock, composeDownArgs{
+		Project:       "myproject",
+		RemoveVolumes: true,
+		Files:         []string{"compose.account.yaml"},
+		Env:           map[string]string{"APP_ACCT": "a1"},
+	}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := lastCall(mock); got != key {
+		t.Errorf("last call = %q, want %q", got, key)
+	}
+	envs := mock.Envs()
+	if len(envs) == 0 || !reflect.DeepEqual(envs[len(envs)-1], []string{"APP_ACCT=a1"}) {
+		t.Errorf("Envs() = %#v, want last [APP_ACCT=a1]", envs)
+	}
+}
+
+func TestHandleComposeDown_InvalidEnvName(t *testing.T) {
+	mock := docker.NewMock()
+	_, err := handleComposeDown(context.Background(), mock, composeDownArgs{
+		Project: "myproject",
+		Env:     map[string]string{"": "x"},
+	})
+	if err == nil || !strings.Contains(err.Error(), `env name "" is invalid`) {
+		t.Fatalf("err = %v, want env name error", err)
+	}
+	if len(mock.Calls()) != 0 {
+		t.Errorf("calls = %d, want 0", len(mock.Calls()))
+	}
+}

@@ -23,8 +23,10 @@ type composeUpArgs struct {
 }
 
 type composeDownArgs struct {
-	Project       string `json:"project" jsonschema:"Compose project name"`
-	RemoveVolumes bool   `json:"remove_volumes,omitempty" jsonschema:"remove named volumes declared in the volumes section (default: false)"`
+	Project       string            `json:"project" jsonschema:"Compose project name"`
+	RemoveVolumes bool              `json:"remove_volumes,omitempty" jsonschema:"remove named volumes declared in the volumes section (default: false)"`
+	Files         []string          `json:"files,omitempty" jsonschema:"compose files passed as -f, in this order. Relative paths are taken from the working directory (default: the compose file docker compose finds in the working directory)"`
+	Env           map[string]string `json:"env,omitempty" jsonschema:"environment variables (name to value) for the docker compose command itself, used for ${VAR} substitution in the compose files. Values are strings (e.g. a port as \"18080\"). Values are not echoed by this tool; do not put secrets here"`
 }
 
 // errNoProjectContainers is returned (wrapped) by discoverWorkDir when the project has no containers.
@@ -145,17 +147,24 @@ func handleComposeDown(ctx context.Context, exec docker.Executor, args composeDo
 		return "", fmt.Errorf("project is required")
 	}
 
+	env, err := composeEnv(args.Env)
+	if err != nil {
+		return "", err
+	}
+
 	workDir, err := discoverWorkDir(ctx, exec, args.Project)
 	if err != nil {
 		return "", err
 	}
 
-	cmdArgs := []string{"compose", "--project-directory", workDir, "-p", args.Project, "down"}
+	cmdArgs := []string{"compose", "--project-directory", workDir, "-p", args.Project}
+	cmdArgs = append(cmdArgs, composeFileArgs(workDir, args.Files)...)
+	cmdArgs = append(cmdArgs, "down")
 	if args.RemoveVolumes {
 		cmdArgs = append(cmdArgs, "--volumes")
 	}
 
-	output, err := exec.ExecCombined(ctx, cmdArgs...)
+	output, err := exec.ExecCombinedEnv(ctx, env, cmdArgs...)
 	if err != nil {
 		return "", fmt.Errorf("compose down failed: %w", err)
 	}
@@ -179,7 +188,7 @@ func registerComposeUpDown(server *mcp.Server, exec docker.Executor) {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "compose_down",
-		Description: "Stop a Docker Compose project. Discovers the project's working directory from existing containers and runs docker compose down.",
+		Description: "Stop a Docker Compose project. Discovers the project's working directory from existing containers and runs docker compose down. files adds -f compose files (relative paths are taken from the working directory) and env sets variables for docker compose itself (for ${VAR} in the files); pass the same files and env for the same project in compose_up, compose_down and compose_service.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args composeDownArgs) (*mcp.CallToolResult, any, error) {
 		result, err := handleComposeDown(ctx, exec, args)
 		if err != nil {
