@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 )
 
@@ -31,7 +32,12 @@ func (c *CLI) Exec(ctx context.Context, args ...string) (string, error) {
 }
 
 func (c *CLI) ExecCombined(ctx context.Context, args ...string) (string, error) {
+	return c.ExecCombinedEnv(ctx, nil, args...)
+}
+
+func (c *CLI) ExecCombinedEnv(ctx context.Context, env []string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, c.name, args...)
+	cmd.Env = append(os.Environ(), env...)
 	var combined bytes.Buffer
 	cmd.Stdout = &combined
 	cmd.Stderr = &combined

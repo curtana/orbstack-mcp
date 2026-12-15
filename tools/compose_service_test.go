@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -171,5 +172,56 @@ func TestHandleComposeService_BuildIgnoredForStopRestart(t *testing.T) {
 				t.Errorf("last call = %q, want %q", got, tt.key)
 			}
 		})
+	}
+}
+
+func TestHandleComposeService_FilesEnv(t *testing.T) {
+	tests := []struct {
+		action string
+		build  bool
+		key    string
+	}{
+		{"up", true, "compose --project-directory /srv/app -p acct-a1 -f /srv/app/compose.account.yaml up -d --no-deps --build app"},
+		{"stop", false, "compose --project-directory /srv/app -p acct-a1 -f /srv/app/compose.account.yaml stop app"},
+		{"restart", false, "compose --project-directory /srv/app -p acct-a1 -f /srv/app/compose.account.yaml restart --no-deps app"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.action, func(t *testing.T) {
+			mock := docker.NewMock()
+			mock.On(tt.key, "", nil)
+			if _, err := handleComposeService(context.Background(), mock, composeServiceArgs{
+				Project:    "acct-a1",
+				Service:    "app",
+				Action:     tt.action,
+				WorkingDir: "/srv/app",
+				Build:      tt.build,
+				Files:      []string{"compose.account.yaml"},
+				Env:        map[string]string{"APP_ACCT": "a1"},
+			}); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := lastCall(mock); got != tt.key {
+				t.Errorf("last call = %q, want %q", got, tt.key)
+			}
+			if want := []string{"APP_ACCT=a1"}; !reflect.DeepEqual(mock.Envs()[0], want) {
+				t.Errorf("env = %#v, want %#v", mock.Envs()[0], want)
+			}
+		})
+	}
+}
+
+func TestHandleComposeService_InvalidEnvName(t *testing.T) {
+	mock := docker.NewMock()
+	_, err := handleComposeService(context.Background(), mock, composeServiceArgs{
+		Project: "acct-a1",
+		Service: "app",
+		Action:  "stop",
+		Env:     map[string]string{"A=B": "x"},
+	})
+	if err == nil || !strings.Contains(err.Error(), `env name "A=B" is invalid`) {
+		t.Fatalf("err = %v, want env name error", err)
+	}
+	if len(mock.Calls()) != 0 {
+		t.Errorf("calls = %d, want 0", len(mock.Calls()))
 	}
 }

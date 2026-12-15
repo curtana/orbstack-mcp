@@ -37,7 +37,7 @@ docker/ → Executor interface (CLI impl + Mock for tests)
 
 **Entry point** (`main.go`): Creates `mcp.Server`, injects the `docker.CLI` executors for docker (`docker.NewCLI`) and orbctl (`docker.NewOrbctlCLI`), registers all tools via `tools.RegisterAll()`, runs stdio transport.
 
-**`docker/` package**: Defines the `Executor` interface with `Exec` (stdout), `ExecCombined` (stdout+stderr) and `ExecResult` (stdout, stderr and exit code separately; a non-zero exit is not an error) methods. `CLI` is the real implementation using `exec.CommandContext`. `Mock` is for tests — register expected command→output pairs with `mock.On("args", output, err)`. `ExecResult` responses are registered with `mock.OnResult("args", docker.Result{…}, err)`. `CLI` runs the binary it was created for (`docker` or `orbctl`); tests use a separate `Mock` for each.
+**`docker/` package**: Defines the `Executor` interface with `Exec` (stdout), `ExecCombined` (stdout+stderr), `ExecCombinedEnv` (ExecCombined plus extra `NAME=value` env on top of `os.Environ()`) and `ExecResult` (stdout, stderr and exit code separately; a non-zero exit is not an error) methods. `CLI` is the real implementation using `exec.CommandContext`. `Mock` is for tests — register expected command→output pairs with `mock.On("args", output, err)`. `ExecResult` responses are registered with `mock.OnResult("args", docker.Result{…}, err)`. `ExecCombinedEnv` calls use the same `On` keys; `mock.Envs()` returns the env each one got. `CLI` runs the binary it was created for (`docker` or `orbctl`); tests use a separate `Mock` for each.
 
 **`tools/` package**: Each tool file follows a consistent pattern:
 1. `xxxArgs` struct with `json` + `jsonschema` tags (schema auto-generated from struct tags)
@@ -55,7 +55,7 @@ All tools return text (not structured data). The register function returns the h
 ## Key Design Decisions
 
 - **Docker commands use `exec.CommandContext` with explicit args** — no shell interpolation, safe from injection
-- **Compose project discovery**: Tools find working directories via `com.docker.compose.project.working_dir` container label; `compose_up` and `compose_service` also accept an explicit `working_dir` (used instead of discovery) so a project with no containers can be started
+- **Compose project discovery**: Tools find working directories via `com.docker.compose.project.working_dir` container label; `compose_up` and `compose_service` also accept an explicit `working_dir` (used instead of discovery) so a project with no containers can be started; `compose_up`, `compose_down` and `compose_service` take `files` (`-f`, relative paths joined to the working directory) and `env` (added to the docker compose process environment, values not echoed)
 - **Env values masked by default**: `container_inspect` shows `Config.Env` as `KEY=***` in the env and all sections (tool output goes to the LLM); `show_env_values: true` shows values
 - **`ExecCombined` for logs**: `docker logs` writes to stderr, so log-related tools use `ExecCombined`
 - **OrbStack and per-service control**: `orbstack_status` is read-only and stops at the first failing command (e.g. `orbctl status` prints `Stopped`); `container_start`/`container_stop` change one container; `compose_service` changes one service (`up -d --no-deps`, `stop`, `restart --no-deps`); `compose_up` and `compose_service` up add `--build` when `build: true`
