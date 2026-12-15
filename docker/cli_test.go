@@ -27,6 +27,49 @@ func TestCLIExec_MissingBinaryNamedInError(t *testing.T) {
 	if _, err := c.ExecCombined(ctx, "status"); err == nil || !strings.Contains(err.Error(), "omcp-missing-binary-15 status") {
 		t.Errorf("ExecCombined: expected error naming the binary, got %v", err)
 	}
+	_, err := c.ExecCombinedEnv(ctx, []string{"A=b"}, "status")
+	if err == nil || !strings.Contains(err.Error(), "omcp-missing-binary-15 status") {
+		t.Errorf("ExecCombinedEnv: expected error naming the binary, got %v", err)
+	}
+	if err != nil && strings.Contains(err.Error(), "A=b") {
+		t.Errorf("ExecCombinedEnv: error must not contain env, got %v", err)
+	}
+}
+
+func TestCLIExecCombinedEnv_AddsToEnviron(t *testing.T) {
+	t.Setenv("OMCP_TEST_INHERITED", "kept")
+	c := &CLI{name: "sh"}
+	out, err := c.ExecCombinedEnv(context.Background(), []string{"OMCP_TEST_ADDED=added"}, "-c", "echo $OMCP_TEST_INHERITED $OMCP_TEST_ADDED")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != "kept added\n" {
+		t.Errorf("out = %q, want %q", out, "kept added\n")
+	}
+}
+
+func TestCLIExecCombinedEnv_Overrides(t *testing.T) {
+	t.Setenv("OMCP_TEST_OVER", "old")
+	c := &CLI{name: "sh"}
+	out, err := c.ExecCombinedEnv(context.Background(), []string{"OMCP_TEST_OVER=new"}, "-c", "echo $OMCP_TEST_OVER")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != "new\n" {
+		t.Errorf("out = %q, want %q", out, "new\n")
+	}
+}
+
+func TestCLIExecCombined_InheritsEnviron(t *testing.T) {
+	t.Setenv("OMCP_TEST_INHERITED", "kept")
+	c := &CLI{name: "sh"}
+	out, err := c.ExecCombined(context.Background(), "-c", "echo $OMCP_TEST_INHERITED")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != "kept\n" {
+		t.Errorf("out = %q, want %q", out, "kept\n")
+	}
 }
 
 func TestCLIExecResult_StreamsAndExitCode(t *testing.T) {

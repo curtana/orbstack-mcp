@@ -10,6 +10,7 @@ import (
 // Register expected command outputs with On().
 type Mock struct {
 	calls      [][]string
+	envs       [][]string
 	results    map[string]mockResult
 	runResults map[string]mockRunResult
 }
@@ -53,6 +54,17 @@ func (m *Mock) Exec(ctx context.Context, args ...string) (string, error) {
 
 func (m *Mock) ExecCombined(ctx context.Context, args ...string) (string, error) {
 	return m.exec(args)
+}
+
+// ExecCombinedEnv answers like ExecCombined (same On keys) and records env.
+func (m *Mock) ExecCombinedEnv(ctx context.Context, env []string, args ...string) (string, error) {
+	m.envs = append(m.envs, env)
+	return m.exec(args)
+}
+
+// Envs returns the env each ExecCombinedEnv call got, in order.
+func (m *Mock) Envs() [][]string {
+	return m.envs
 }
 
 func (m *Mock) exec(args []string) (string, error) {

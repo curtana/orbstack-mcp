@@ -122,8 +122,8 @@ Reconnect the server after changing it (Claude Code: `/mcp`; Claude Desktop: res
 
 | Tool | Description |
 |------|-------------|
-| `compose_up` | Start a Compose project (`build: true` rebuilds images first). Discovers the working directory from its containers, or takes `working_dir` when none remain (e.g. after `compose_down`). |
-| `compose_down` | Stop a Compose project with optional volume removal. |
+| `compose_up` | Start a Compose project (`build: true` rebuilds images first). Discovers the working directory from its containers, or takes `working_dir` when none remain (e.g. after `compose_down`). `files` (`-f`, relative to the working directory) and `env` (variables for compose `${VAR}` substitution, not echoed) select the compose files and variables. |
+| `compose_down` | Stop a Compose project with optional volume removal. Takes the same `files` and `env` as `compose_up`. |
 | `container_events` | Get container event history (start/stop/die/restart/OOM). |
 
 ### Control
@@ -132,7 +132,7 @@ Reconnect the server after changing it (Claude Code: `/mcp`; Claude Desktop: res
 |------|-------------|
 | `container_start` | Start one stopped container (`docker start`). |
 | `container_stop` | Stop one running container (`docker stop`, default 10s timeout). |
-| `compose_service` | `up`, `stop` or `restart` one service of a Compose project. Only that service changes (`--no-deps` for up/restart). On `up`, `build: true` rebuilds its image first. `up` does not start the services it depends on (up them too or use `compose_up`). Working directory as in `compose_up`. |
+| `compose_service` | `up`, `stop` or `restart` one service of a Compose project. Only that service changes (`--no-deps` for up/restart). On `up`, `build: true` rebuilds its image first. `up` does not start the services it depends on (up them too or use `compose_up`). Working directory as in `compose_up`. Takes the same `files` and `env` as `compose_up`. |
 | `container_run` | Run a throwaway test container (`docker run --rm`). Waits and returns exit code, stdout, stderr (each cut to 16384 bytes; killed after `timeout`), or with `detach: true` starts it for `container_exec` and `container_stop`. Network `none` by default. Mounts only under `ORBSTACK_MCP_MOUNT_ROOTS` (see Configuration). |
 
 ### OrbStack
@@ -155,12 +155,12 @@ Reconnect the server after changing it (Claude Code: `/mcp`; Claude Desktop: res
 | `container_inspect` | `container` | `section` (all), `show_env_values` (false) |
 | `container_health` | `container` | — |
 | `log_diff` | `container`, `period1_start`, `period1_end`, `period2_start`, `period2_end` | — |
-| `compose_up` | `project` | `services` (all), `working_dir` (discovered from containers), `build` (false) |
-| `compose_down` | `project` | `remove_volumes` (false) |
+| `compose_up` | `project` | `services` (all), `working_dir` (discovered from containers), `build` (false), `files` (compose's default file), `env` (none) |
+| `compose_down` | `project` | `remove_volumes` (false), `files` (compose's default file), `env` (none) |
 | `container_events` | — | `container`, `since` (1h), `until` (0s), `event_type` |
 | `container_start` | `container` | — |
 | `container_stop` | `container` | — |
-| `compose_service` | `project`, `service`, `action` (`up`/`stop`/`restart`) | `working_dir` (discovered from containers), `build` (false, `up` only) |
+| `compose_service` | `project`, `service`, `action` (`up`/`stop`/`restart`) | `working_dir` (discovered from containers), `build` (false, `up` only), `files` (compose's default file), `env` (none) |
 | `container_run` | `image` | `command` (image's), `detach` (false), `user`, `read_only` (false), `mounts` (`[{host, container, ro}]`), `env` (`{name: value}`), `network` (`none`; or `bridge`), `pull` (`missing`), `name_prefix` (`omcp-run`), `timeout` (60 seconds, not with `detach`) |
 | `orbstack_status` | — | — |
 
