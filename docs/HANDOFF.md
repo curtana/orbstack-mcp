@@ -1,15 +1,19 @@
 # HANDOFF
 
-이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-14-2.md`).
+이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-16.md`).
 
-## 지금 (2026-12-14)
-- 버전과 운영 모두 v0.7.0이다(go-sdk v1.9.0, 도구 18개).
+## 지금 (2026-12-16)
+- 운영은 v0.7.0이다(go-sdk v1.9.0, 도구 18개).
   - 태그 `v0.7.0` = `main` b16c259(PR #47). `develop`에 다시 합쳤다(PR #48, 194c7e6).
   - 바뀐 것·확인·되돌리기·사용자가 할 일은 `docs/releases/v0.7.0.md`에 있다.
 - v0.7.0에서 바뀐 것: #37(PR #44). 새 도구 `container_run`(시험용 일회용 컨테이너, `docker run --rm`). 자세한 것은 `docs/features/37-container-run/`에 있다.
   - 기다리는 방식은 종료 코드와 stdout·stderr(스트림마다 16384바이트까지)를 돌려주고, `timeout`(기본 60초)을 넘으면 그 컨테이너를 `docker kill`한다. `detach: true`면 띄워 두고 `container_exec`·`container_stop`으로 이어 쓴다.
   - network는 기본 `none`이고 `bridge`만 더 받는다. 마운트는 서버 환경 변수 `ORBSTACK_MCP_MOUNT_ROOTS`에 적은 루트 아래만 된다. 이 변수가 비어 있으면 마운트 요청은 모두 거절한다(README "Mount roots for `container_run`").
   - `docker.Executor`에 `ExecResult`(stdout·stderr·종료 코드 따로)가 생겼다. 테스트는 `mock.OnResult`.
+- `develop`은 `main`보다 #50(PR #51, 8e50538)만큼 앞선다. 도구 수는 18개 그대로다(`docs/features/50-compose-files-env/`).
+  - `compose_up`·`compose_down`·`compose_service`에 선택 인자 `files`(`-f`, 준 순서대로 `-p` 뒤에 넣음, 상대 경로는 작업 폴더 기준)와 `env`(이름 → 값, docker compose 프로세스 환경에 더함)가 생겼다.
+  - `env` 이름이 빈 문자열이거나 `=`를 담으면 docker를 부르지 않고 오류다. 서버는 `env` 값을 결과에 싣지 않지만 compose 출력은 거르지 않는다(#50 QUESTIONS Q1, PM 결정).
+  - `docker.Executor`에 `ExecCombinedEnv`(서버 환경 `os.Environ()` 위에 덧붙임)가 생겼다. 테스트는 같은 `On` 키, env는 `mock.Envs()`로 본다.
 - 운영 `~/.local/bin/orbstack-mcp`는 심볼릭 링크다(#27). 지금 `orbstack-mcp-0.7.0`을 가리킨다(`vcs.revision` b16c259, `vcs.modified=false`). 짧은 확인 결과는 `version` 0.7.0, 도구 18개, `container_run` 스키마(필수 `image`)다.
   - 버전별 파일 `~/.local/bin/orbstack-mcp-X.Y.Z`를 두고, 한 번 만들면 고치지 않는다. 지금 운영 버전은 `readlink ~/.local/bin/orbstack-mcp`로 본다.
   - 새 버전은 태그를 분리 워크트리로 checkout해 만든다: `test ! -e ~/.local/bin/orbstack-mcp-X.Y.Z && go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`. `go version -m`의 `vcs.revision`이 태그 커밋과 다르거나 `vcs.modified=true`면 그 파일을 지우고 링크는 바꾸지 않는다.
@@ -22,17 +26,16 @@
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
-- v0.7.0 릴리스 브랜치·워크트리 정리는 사용자 동의를 기다린다.
-  - 브랜치(로컬·원격): `feature/v0.7.0-docs`, `release/0.7.0`, `chore/main-into-develop-0.7.0`, `feature/v0.7.0-post-release`
-  - 워크트리: `.claude/worktrees/` 아래 `v0.7.0-docs`·`release-0.7.0`·`main-into-develop-0.7.0`·`v0.7.0-build`(분리 HEAD)·`v0.7.0-post-release`
-  - 마지막 기록은 `logs/work/v0.7.0/deployer.log`의 `DONE`이다.
+- 릴리스 v0.8.0(#50). 사용자 승인 "네, 릴리스 시작"(2026-12-16, 머지·태그·운영 링크 교체까지)을 PM이 전했다.
+  - 0단계 문서 동기화: 이 HANDOFF(`feature/v0.8.0-docs`). README·`CLAUDE.md`·기능 문서는 코드와 맞아 고치지 않았다.
+  - 다음: `release/0.8.0` → `main` PR, 태그 `v0.8.0`, `main`을 `develop`에 합치기, 운영 링크를 `orbstack-mcp-0.8.0`으로. 기록은 `docs/releases/v0.8.0.md`, 로그는 `logs/work/v0.8.0/deployer.log`.
+- #50 브랜치 `feature/50-compose-files-env`(로컬·원격)와 워크트리 `.claude/worktrees/compose-files-env`가 남아 있다. 정리는 사용자 동의 뒤 PM이 한다.
 
 ## 다음 할 일
-- 사용자 클라이언트 재연결 확인: 운영 클라이언트(Claude Code, Claude 데스크톱)에서 서버를 다시 연결해 `serverInfo.version` 0.7.0, 도구 18개, `container_run`이 보이는지 PM이 사용자와 확인한다.
 - 사용자 설정: `container_run`의 마운트를 쓰려면 사용자가 클라이언트 설정에 `ORBSTACK_MCP_MOUNT_ROOTS`(시험 전용 폴더)를 넣고 서버를 다시 연결해야 한다(README "Mount roots for `container_run`"). 넣지 않으면 마운트 없는 실행만 된다. 에이전트는 실제 클라이언트 설정 파일을 고치지 않는다.
-- 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). 컨테이너 실행(`docker run --rm`)은 #37로 끝났다.
+- 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). 컨테이너 실행(`docker run --rm`)은 #37, compose 파일(`-f`)·환경 변수로 올리기는 #50으로 끝났다.
   - 컨테이너: `kill`, `rm`(#37 처음 제안에 있던 삭제, `--rm`이라 `container_run`에는 필요 없음)
-  - Compose: compose 파일 경로(`-f`)로 처음부터 올리기, `pull`, 빌드만 하는 도구·`--no-cache`·`--pull`(#38에서 범위 밖), `compose ps`, `compose_down`의 `working_dir`(#2 QUESTIONS 1에서 미룸)
+  - Compose: `pull`, 빌드만 하는 도구·`--no-cache`·`--pull`(#38에서 범위 밖), `compose ps`, `compose_down`의 `working_dir`(#2 QUESTIONS 1에서 미룸)
   - 이미지·볼륨·네트워크 관리
   - 파괴적 도구의 MCP 어노테이션(`DestructiveHint`·`ReadOnlyHint` 등)
   - OrbStack: Linux 머신·Kubernetes 조작, `*.orb.local` 도메인. #15에서 뺀 것: `orbctl start`·`stop`·`restart`·`reset`·`delete`·`config` 변경.
@@ -40,6 +43,7 @@
   - `container_run`의 결과에는 컨테이너 명령의 stdout·stderr가 스트림마다 16384바이트까지 그대로 담긴다. 명령이 env를 찍거나 마운트한 파일을 읽으면 그 내용이 LLM으로 간다. 거르지 않는다(#37 QUESTIONS Q1, PM 결정). 도구 자신의 머리말·오류에는 env 값을 싣지 않는다.
   - OrbStack 파일 공유: 호스트에서 파일을 그 자리에서 고쳐 크기를 키우고 1초 안에 새 컨테이너로 읽으면, 옛 길이에서 잘려 보일 때가 있다. 도구와 무관하고 `docker run`만 써도 재현된다. 1초쯤 기다리면 맞게 읽힌다(#37 `reviews/code-1.md` M1).
   - `container_run`의 시간 초과가 이미지 pull 도중에 걸리면 `docker kill`이 `No such container`로 실패하고 그 사실을 오류에 적는다(#37 `reviews/code-1.md` M2). 시험은 `pull: never`로 한다.
+  - `files`·`env`는 서버가 기억하지 않고 `config_files` 라벨도 쓰지 않는다. up(`compose_up`, `compose_service` up)에는 같은 프로젝트에 같은 `files`·`env`를 줘야 한다. down·stop·restart는 파일 없이도 프로젝트 이름으로 동작한다(#50 HLD). up에 다른 `env`를 주면 컨테이너가 다시 만들어진다(#50 `reviews/code-1.md`).
   - `compose_up`·`compose_service`의 `build: true` 결과는 빌드 출력 전체라 길다. 빌드 로그에 Dockerfile 명령과 빌드 인자 값이 보일 수 있고, 거르지 않는다(#38 QUESTIONS Q1, PM 결정). `container_run`의 `timeout` 말고는 서버에 명령 시간 제한이 없다(#38 LLD §4).
   - `restart_service`·`container_start`·`container_stop`·`compose_service`는 이름을 docker 인자 자리에 그대로 넣는다. 셸을 거치지 않아 주입은 없지만, `-`로 시작하는 값은 docker가 옵션으로 읽는다(`docs/releases/v0.3.0.md`). `container_run`은 `-`로 시작하는 `image`를 거절한다.
   - `restart_service` 설명("or all containers in a Compose service")이 실제 동작과 다르다. 실제로는 컨테이너 하나만 재시작한다.
