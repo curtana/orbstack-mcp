@@ -33,7 +33,7 @@ orbstack-mcp는 한 사람이 이 Mac의 OrbStack을 AI 클라이언트(Claude C
   → 개발팀: 코딩 · 검증 함수 · VERIFY.md ──(질문)──→ 설계팀
   → 검증팀: 별도 워크트리에서 검증 후 삭제 ──(반려)──→ 개발팀
   → PM: PR을 머지 준비로 바꿈 · 사용자 승인 후 머지
-  → (릴리스 때) PM → 배포팀: 문서 동기화(코드 기준) → 개인정보·보안 확인 → 무결성 검증 → release · 태그 → 운영 바이너리 교체 → Release 문서 · HANDOFF
+  → (릴리스 때) PM → 배포팀: 문서 동기화(코드 기준) → 개인정보·보안 확인 → 무결성 검증 → release PR → (검증팀) 외부 검수 → 머지 · 태그 → 운영 바이너리 교체 → Release 문서 · HANDOFF
 ```
 
 단계마다(설계 통과, 개발 끝, 검증 결과) PM이 이슈에 한국어 댓글로 진행과 결정을 남기고, 새 커밋은 바로 push한다. 자세한 규칙은 아래 "브랜치와 GitHub".
@@ -135,8 +135,13 @@ PM만 호출한다. 실제 운영 반영(`main` 머지, 태그 push, 운영 바�
    - `go build -o <임시 폴더>/orbstack-mcp .`가 된다.
    - 0단계에서 맞춘 문서가 release 커밋에서도 코드와 맞는지 다시 본다. 어긋나면 0단계로 돌아간다.
 3. **release/hotfix 흐름**
-   - release: `develop`에서 `release/X.Y.Z`를 만든다. 이 브랜치에서 `main.go`의 `Version`을 `X.Y.Z`로 올리고 `main`으로 PR을 낸다. 머지한 뒤 태그 `vX.Y.Z`를 붙이고, `main`을 `develop`에 다시 합친다.
+   - release: `develop`에서 `release/X.Y.Z`를 만든다. 이 브랜치에서 `main.go`의 `Version`을 `X.Y.Z`로 올리고 `main`으로 PR을 낸다. 아래 외부 검수를 마치면 머지하고 태그 `vX.Y.Z`를 붙인 뒤, `main`을 `develop`에 다시 합친다.
    - hotfix: `main`에서 `hotfix/X.Y.Z`를 만들어 `main`으로 PR을 낸다. 머지한 뒤 태그를 붙이고, `develop`에도 합친다. hotfix도 0단계(문서 동기화)를 먼저 한다.
+   - 외부 검수(release만, 릴리스마다 한 번): 만드는 쪽과 검증하는 쪽이 모두 Claude라 같은 것을 함께 놓칠 수 있어, 다른 회사 모델(Codex)의 의견을 한 번 받는다. 검증팀을 대신하지 않는다.
+     1. 배포팀은 release PR을 연 뒤 머지하지 않고 로그에 `ASK`를 남기고 끝낸다.
+     2. PM이 검증팀을 부른다. 검증팀은 `scripts/codex-review.sh . <이전 태그> release/X.Y.Z <결과 파일>`을 돌리고, 지적을 코드에서 확인해 사실만 보고한다(`.claude/agents/verifier.md` "외부 검수").
+     3. 반려가 없으면 PM이 배포팀을 다시 불러 이어서 한다. 결과는 Release 문서에 한 줄 적는다.
+     - 바뀐 코드와 문서가 **OpenAI로 전송된다.** 그래서 1단계(개인정보·보안 확인)를 통과한 커밋에만 돌린다. 스크립트가 "중단"으로 끝나면 멈추고 PM에게 보고한다.
    - 운영 반영:
      1. 태그를 분리 워크트리로 checkout한다.
      2. 그곳에서 빌드한다. `go build -o`는 있는 파일을 덮어쓰므로, 같은 이름 파일이 이미 있으면 멈추게 `test`를 앞에 둔다.

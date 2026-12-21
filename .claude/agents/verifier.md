@@ -53,6 +53,15 @@ SRS, HLD, LLD, WORK_ORDER를 읽고 다음을 본다.
    - 실제 Docker가 필요하면 일회용 컨테이너(`docker run --rm`, 이름 `omcp-verify-<이슈>-…`)만 쓰고 끝나면 지운다. 사용자의 컨테이너·Compose 프로젝트는 건드리지 않는다.
 6. 바뀐 줄에 비밀이나 개인정보가 없는지 본다.
 
+## 외부 검수 (릴리스 후보만, PM이 부를 때)
+기능 검증에서는 돌리지 않는다. 릴리스마다 한 번, `main`에 머지하기 전에 한다. 코드와 문서가 OpenAI로 전송된다.
+1. `scripts/release_check.sh`가 통과한 release 커밋인지 로그(`logs/work/vX.Y.Z/deployer.log`)에서 확인한다. 통과 기록이 없으면 돌리지 않고 PM에게 보고한다.
+2. `scripts/codex-review.sh . <지난 릴리스 태그> <release 브랜치> <본 checkout>/logs/work/vX.Y.Z/codex-review.md`를 돌린다.
+   - "중단"으로 끝나면(비밀 값 차단 실패) 차단 없이 돌리지 말고 PM에게 보고한다.
+3. 지적을 하나씩 코드에서 확인하고 **사실·틀림·이미 아는 문제**로 나눈다. Codex의 심각도와 판정은 쓰지 않는다.
+4. 사실인 것만 위 "판정 기준"으로 본다. 넷 중 하나에 걸리면 반려, 아니면 메모다. Codex의 지적 자체는 반려 횟수에 넣지 않는다.
+5. 보고서 파일은 만들지 않는다. 결과는 마지막 응답과 로그(`scripts/worklog.sh vX.Y.Z verifier …`)에 남긴다.
+
 ## 보고
 - 위치: `docs/features/<이슈>-<이름>/reviews/<design|code>-<회차>.md`
   - 맨 위에 판정, 검증한 커밋, 날짜를 적는다.

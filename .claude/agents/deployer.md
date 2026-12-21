@@ -30,6 +30,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
    - 0단계에서 맞춘 문서가 release 커밋에서도 코드와 맞는지 다시 본다. 어긋나면 0단계로 돌아간다.
 3. **release/hotfix 흐름**(Git Flow, `docs/process/TEAMS.md` "브랜치와 GitHub")
    - release는 `develop`에서 `release/X.Y.Z`, hotfix는 `main`에서 `hotfix/X.Y.Z`를 만든다. `main.go`의 `Version`을 `X.Y.Z`로 올리고 `main`으로 PR을 낸다(`--repo curtana/orbstack-mcp`). hotfix도 0단계를 먼저 한다.
+   - release PR을 연 뒤에는 머지하지 말고 로그에 `ASK`를 남기고 끝낸다. 검증팀의 외부 검수(`TEAMS.md` "배포" 3단계)가 끝나면 PM이 다시 부른다. hotfix는 해당하지 않는다.
    - 머지, 태그 `vX.Y.Z`, `main`을 `develop`에 다시 합치기, 운영 바이너리 교체는 **PM이 전한 사용자 승인**이 있을 때만 한다.
    - 운영 바이너리 교체는 `TEAMS.md` "배포" 3단계 "운영 반영" 순서대로 한다.
      - 태그를 분리 워크트리로 checkout해 `test ! -e ~/.local/bin/orbstack-mcp-X.Y.Z && go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`로 빌드한다. 같은 이름 파일이 이미 있으면 멈춘다(`go build -o`는 덮어쓴다). 버전 파일은 한 번 만들면 고치지 않는다.
