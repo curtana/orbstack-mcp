@@ -6,7 +6,8 @@
 # 바뀐 내용은 나눠서 프롬프트로 직접 넘긴다(Codex가 명령으로 읽으면 긴 출력의 가운데가 잘려 일부만 보게 된다).
 #   CODEX_PART_KB(기본 150): 한 부분의 크기. CODEX_JOBS(기본 4): 동시에 돌리는 수. 넘긴 파일 목록은 결과 끝에 붙는다.
 # Codex가 사용 한도에 걸리면 끝나지 않은 부분을 Claude가 대신 검수하고, 결과에 그렇게 표시한다(다른 실패에는 하지 않는다).
-#   CLAUDE_REVIEW_MODEL(기본 opus), CODEX_FALLBACK=none이면 대신하지 않는다.
+#   모델은 코드를 만든 모델(커밋의 Co-Authored-By)과 다른 것을 쓴다. 기본 sonnet, 겹치면 opus, haiku 차례.
+#   CLAUDE_REVIEW_MODEL로 정해도 만든 모델과 겹치면 바꾼다. CODEX_FALLBACK=none이면 대신하지 않는다.
 #   일부 부분만 끝나면 그 결과를 "일부만 검수됨" 표시와 함께 남기고 종료 코드 3으로 끝난다.
 #   CODEX_PARTS="02 05": 그 부분만 돌린다(같은 두 커밋, 같은 CODEX_PART_KB일 때 부분 번호가 같다).
 # CODEX_LOG_DIR=<폴더>면 실행 기록을 남긴다. 기록에 코드가 들어가므로 저장소 밖이어야 한다.
@@ -17,7 +18,7 @@ work=; told=
 die() { told=1; echo "중단: $1" >&2; exit 1; }
 finish() { rc=$?; if [ -n "$work" ]; then rm -rf "${work:?}"; fi; [ $rc -eq 0 ] || [ -n "$told" ] || echo "중단: 예상 못 한 실패(종료 코드 $rc)" >&2; }
 trap finish EXIT
-[ $# -eq 4 ] || { sed -n '2,13p' "$0" >&2; told=1; exit 2; }
+[ $# -eq 4 ] || { sed -n '2,14p' "$0" >&2; told=1; exit 2; }
 repo=$(cd "$1" && pwd); out=$(cd "$(dirname "$4")" && pwd)/$(basename "$4")
 base=$(git -C "$repo" rev-parse --verify "$2^{commit}"); head=$(git -C "$repo" rev-parse --verify "$3^{commit}")
 # 갈라진 지점부터 비교한다. main에만 있는 것(릴리스 노트 등)이 "지워진 것"으로 보이지 않게
@@ -158,11 +159,23 @@ find "$parts" -maxdepth 1 -name '*.prompt' | sort | xargs -P "${CODEX_JOBS:-4}" 
   if grep "^ERROR: " "$parts/$n.log" | grep -i "usage limit" | tail -1 > "$parts/$n.limit" && [ -s "$parts/$n.limit" ]; then mv "$parts/$n.limit" "$parts/limit"
   else echo "부분 $n 실패:" >&2; tail -5 "$parts/$n.log" >&2; fi' _ {} || true
 if [ -n "$logdir" ]; then cp "$parts"/*.log "$logdir/"; echo "실행 기록(코드 포함): $logdir" >&2; fi
+family() { grep -ioE 'opus|sonnet|haiku|fable' | tr '[:upper:]' '[:lower:]' | sort -u; }
+pick_model() { # <저장소> <기준> <검수할 커밋>: 문서만 바꾼 커밋은 빼고, 코드를 만든 모델과 다른 모델을 고른다
+  authors=$(git -C "$1" log --format='%(trailers:key=Co-Authored-By,valueonly)' "$2..$3" -- . ':(exclude)docs' | grep -i claude | family || true)
+  cmodel=
+  for m in ${CLAUDE_REVIEW_MODEL:-} sonnet opus haiku; do
+    if ! printf '%s\n' "$authors" | grep -qxF "$(echo "$m" | family || true)"; then cmodel=$m; break; fi
+  done
+  authors=$(echo $authors)   # 한 줄로
+}
 # 한도 예외: 새 Claude를 읽기 도구만 주고 복제본에서 돌린다. 설정·MCP를 읽지 않고, 복제본 밖 읽기는 권한이 없어 거부된다
 if [ -s "$parts/limit" ] && [ "${CODEX_FALLBACK:-claude}" != none ]; then
-  if command -v claude >/dev/null; then
-    export cmodel=${CLAUDE_REVIEW_MODEL:-opus}
-    echo "Codex 사용 한도 초과: 끝나지 않은 부분을 Claude($cmodel)가 대신 검수함" >&2
+  pick_model "$repo" "$base" "$head"
+  if [ -z "$cmodel" ]; then echo "만든 모델과 다른 Claude 모델이 없어 대신 검수하지 못함 (만든 모델: $authors)" >&2
+  elif command -v claude >/dev/null; then
+    export cmodel
+    if [ -n "${CLAUDE_REVIEW_MODEL:-}" ] && [ "$cmodel" != "$CLAUDE_REVIEW_MODEL" ]; then echo "지정한 모델($CLAUDE_REVIEW_MODEL)이 만든 모델과 같아 $cmodel(으)로 바꿈" >&2; fi
+    echo "Codex 사용 한도 초과: 끝나지 않은 부분을 Claude($cmodel)가 대신 검수함 (만든 모델: ${authors:-커밋에 적혀 있지 않아 모름})" >&2
     find "$parts" -maxdepth 1 -name '*.prompt' | sort | xargs -P "${CODEX_JOBS:-4}" -I{} /bin/bash -c '
       n=$(basename "$1" .prompt); [ ! -f "$parts/$n.md" ] || exit 0
       if { echo "You have only Read, Grep and Glob in the current folder (the changed version). Git and shell commands are not available."; echo; cat "$1"; } \
@@ -179,7 +192,7 @@ if [ -s "$parts/limit" ]; then why="사용 한도 초과 ($(sed 's/^ERROR: //' "
 [ "$finished" -gt 0 ] || die "$why. 끝난 부분이 없어 결과 파일을 만들지 않음"
 {
   if [ -n "$missing" ]; then printf '# 일부만 검수됨\n\n**검수되지 않은 부분:%s** (전체 %s개). 아래 결과를 전체 검수로 치지 않는다.\n\n' "$missing" "$count"; fi
-  if [ -n "$byclaude" ]; then printf '**Codex 사용 한도 초과로 Claude(%s)가 대신 검수한 부분: %s.** 만든 쪽과 같은 회사 모델이라 외부 의견으로서의 독립성은 약하다.\n\n' "$cmodel" "$byclaude"; fi
+  if [ -n "$byclaude" ]; then printf '**Codex 사용 한도 초과로 Claude(%s)가 대신 검수한 부분: %s.** 코드를 만든 모델: %s. 만든 쪽과 같은 회사 모델이라 외부 의견으로서의 독립성은 약하다.\n\n' "$cmodel" "$byclaude" "${authors:-커밋에 적혀 있지 않아 모름}"; fi
   for f in "$parts"/[0-9]*.md; do n=$(basename "$f" .md); printf '## 부분 %s (%s)\n\n' "$n" "$([ -e "$parts/$n.claude" ] && echo "Claude $cmodel" || echo Codex)"; sed "s#/private$copy/##g; s#$copy/##g" "$f"; printf '\n\n'; done
   cat "$parts/coverage.md"
 } > "$out"
