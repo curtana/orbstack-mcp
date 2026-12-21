@@ -23,6 +23,7 @@
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
+- `develop`에 쌓인 것(v0.8.0 뒤): 외부 검수 절차와 `scripts/codex-review.sh`(#56·#58·#60·#62), 릴리스·머지 규칙(#65). 서버 코드는 바뀌지 않았다. 다음 릴리스의 문서 동기화 때 할 일은 #64에 있다.
 - v0.8.0 릴리스 브랜치·워크트리와 #50 브랜치·워크트리 정리는 사용자 동의를 기다린다.
   - 브랜치(로컬·원격): `feature/50-compose-files-env`, `feature/v0.8.0-docs`, `release/0.8.0`, `chore/main-into-develop-0.8.0`, `feature/v0.8.0-post-release`
   - 워크트리: `.claude/worktrees/` 아래 `compose-files-env`·`v0.8.0-docs`·`release-0.8.0`·`main-into-develop-0.8.0`·`v0.8.0-build`(분리 HEAD)·`v0.8.0-post-release`
@@ -56,7 +57,9 @@
 - `gh issue`·`gh pr`에는 늘 `--repo curtana/orbstack-mcp`를 붙인다. upstream에는 올리지 않는다.
 - 이슈 댓글에 외부 홍보 글이 붙을 수 있다(#37). 문서로 옮기지 않는다.
 - 일상 판단은 PM이 정한다. 사용자가 맡겼다(2026-12-01). 설계팀 열린 질문, 설계 승인, 검증 메모 반영 같은 것이고, 추천안이나 더 나은 쪽을 골라 QUESTIONS.md·이슈 댓글·PM 로그에 남긴다.
-  - 사용자에게 묻는 것: 머지, 릴리스, 운영 반영(링크 교체), 범위 변경, 브랜치·워크트리 정리, 되돌릴 수 없는 일.
+  - `develop` 머지도 PM이 판단한다(사용자 결정 2026-12-21).
+  - 릴리스는 기능이 쌓였을 때 사용자가 하자고 하면 한다. 작업을 마칠 때마다 묻지 않는다(`TEAMS.md` "배포").
+  - 사용자에게 묻는 것: `main` 머지, 릴리스, 운영 반영(링크 교체), 범위 변경, 브랜치·워크트리 정리, 되돌릴 수 없는 일.
   - 릴리스 승인은 머지·태그·운영 링크 교체까지로 받아 왔다: v0.4.0 "릴리즈해", v0.5.0 "Start release", v0.6.0·v0.7.0·v0.8.0 "네, 릴리스 시작". v0.3.0 때는 "바이너리 교체까지"를 골랐다.
 - 개발팀은 실패 테스트만 커밋하면 빌드가 깨질 때 red와 green을 한 커밋으로 묶고, 그 사실을 VERIFY.md에 적어 왔다. 검증팀은 이를 받아들였다.
 - `release_check.sh`에 걸리면 배포팀은 자기 문서에서 걸린 것만 고치고 기록한다. 코드나 다른 팀 파일에서 걸리면 `BLOCKED`로 멈춘다(v0.2.0 때 PM이 정함).
