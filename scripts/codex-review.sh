@@ -5,14 +5,19 @@
 # 코드와 문서는 OpenAI로 전송된다. CODEX_EFFORT(기본 high), CODEX_MODEL(기본 ~/.codex/config.toml의 model).
 # 바뀐 내용은 나눠서 프롬프트로 직접 넘긴다(Codex가 명령으로 읽으면 긴 출력의 가운데가 잘려 일부만 보게 된다).
 #   CODEX_PART_KB(기본 150): 한 부분의 크기. CODEX_JOBS(기본 4): 동시에 돌리는 수. 넘긴 파일 목록은 결과 끝에 붙는다.
+# Codex가 사용 한도에 걸리면 끝나지 않은 부분을 Claude가 대신 검수하고, 결과에 그렇게 표시한다(다른 실패에는 하지 않는다).
+#   CLAUDE_REVIEW_MODEL(기본 opus), CODEX_FALLBACK=none이면 대신하지 않는다.
+#   일부 부분만 끝나면 그 결과를 "일부만 검수됨" 표시와 함께 남기고 종료 코드 3으로 끝난다.
+#   CODEX_PARTS="02 05": 그 부분만 돌린다(같은 두 커밋, 같은 CODEX_PART_KB일 때 부분 번호가 같다).
 # CODEX_LOG_DIR=<폴더>면 실행 기록을 남긴다. 기록에 코드가 들어가므로 저장소 밖이어야 한다.
 # CODEX_DRY_RUN=1이면 비밀 검사와 차단 확인까지만 하고 전송하지 않는다.
+# 종료 코드: 0 모든 부분 끝남(Claude가 대신한 것 포함), 1 멈춤, 2 사용법, 3 일부만 끝남.
 set -euo pipefail
 work=; told=
 die() { told=1; echo "중단: $1" >&2; exit 1; }
 finish() { rc=$?; if [ -n "$work" ]; then rm -rf "${work:?}"; fi; [ $rc -eq 0 ] || [ -n "$told" ] || echo "중단: 예상 못 한 실패(종료 코드 $rc)" >&2; }
 trap finish EXIT
-[ $# -eq 4 ] || { sed -n '2,9p' "$0" >&2; told=1; exit 2; }
+[ $# -eq 4 ] || { sed -n '2,13p' "$0" >&2; told=1; exit 2; }
 repo=$(cd "$1" && pwd); out=$(cd "$(dirname "$4")" && pwd)/$(basename "$4")
 base=$(git -C "$repo" rev-parse --verify "$2^{commit}"); head=$(git -C "$repo" rev-parse --verify "$3^{commit}")
 # 갈라진 지점부터 비교한다. main에만 있는 것(릴리스 노트 등)이 "지워진 것"으로 보이지 않게
@@ -124,7 +129,7 @@ for i, g in enumerate(groups, 1):
     (parts / f"{i:02d}.prompt").write_text(
         RULES + "\n\nRemoved on purpose before this review. Never report them as missing:\n" + removed
         + "\nAll changed files:\n" + "\n".join(names) + f"\n\n===== DIFF OF YOUR PART ({i}/{len(groups)}) =====\n" + "".join(x[2] for x in g))
-cov = [f"## 넘긴 범위\n\n바뀐 파일 {len(names)}개 중 {len({x[0] for x in pieces})}개의 차이를 {len(groups)}개 부분으로 나눠 모두 넘겼다. 넘겼다는 뜻이지, 모두 꼼꼼히 봤다는 보장은 아니다.\n"]
+cov = [f"## 넘긴 범위\n\n바뀐 파일 {len(names)}개 중 {len({x[0] for x in pieces})}개의 차이를 {len(groups)}개 부분으로 나눴다. 끝난 부분은 차이를 빠짐없이 넘겼다는 뜻이지, 모두 꼼꼼히 봤다는 보장은 아니다.\n"]
 cov += [f"- 부분 {i}: " + ", ".join(x[1] for x in g) for i, g in enumerate(groups, 1)]
 if skipped:
     cov.append(f"- **넘기지 않음**(시험·잠금·바이너리 파일) {len(skipped)}개: " + ", ".join(skipped))
@@ -136,19 +141,52 @@ if [ -n "${CODEX_DRY_RUN:-}" ]; then
   echo "확인만 함: 비밀 검사와 차단 확인 통과, 전송 안 함 (모델 ${model:-Codex 기본값}, 부분 ${count}개)"; cat "$parts/coverage.md"; exit 0
 fi
 
+if [ -n "${CODEX_PARTS:-}" ]; then
+  mkdir "$parts/later"; mv "$parts"/*.prompt "$parts/later/"
+  for n in $CODEX_PARTS; do [ -f "$parts/later/$n.prompt" ] || die "없는 부분: $n (01~$(printf %02d "$count"))"; mv "$parts/later/$n.prompt" "$parts/"; done
+fi
+
 cd "$copy"
 export bin perm model parts CODEX_EFFORT=${CODEX_EFFORT:-high}
-rc=0
-find "$parts" -name '*.prompt' | sort | xargs -P "${CODEX_JOBS:-4}" -I{} /bin/bash -c '
-  n=$(basename "$1" .prompt)
-  "$bin" exec --ignore-user-config --ephemeral -c default_permissions="\"review\"" -c "$perm" -c "web_search=\"disabled\"" \
-    ${model:+-m "$model"} -c "model_reasoning_effort=\"$CODEX_EFFORT\"" -o "$parts/$n.md" - < "$1" > "$parts/$n.log" 2>&1 \
-    && [ -s "$parts/$n.md" ] || { echo "부분 $n 실패:" >&2; tail -5 "$parts/$n.log" >&2; exit 1; }' _ {} || rc=$?
+# 사용 한도에 걸리면 아직 시작하지 않은 부분은 건너뛴다
+find "$parts" -maxdepth 1 -name '*.prompt' | sort | xargs -P "${CODEX_JOBS:-4}" -I{} /bin/bash -c '
+  n=$(basename "$1" .prompt); [ ! -e "$parts/limit" ] || exit 0
+  if "$bin" exec --ignore-user-config --ephemeral -c default_permissions="\"review\"" -c "$perm" -c "web_search=\"disabled\"" \
+    ${model:+-m "$model"} -c "model_reasoning_effort=\"$CODEX_EFFORT\"" -o "$parts/$n.tmp" - < "$1" > "$parts/$n.log" 2>&1 \
+    && [ -s "$parts/$n.tmp" ]; then mv "$parts/$n.tmp" "$parts/$n.md"; exit 0; fi
+  # 프롬프트의 코드가 섞이지 않게 Codex가 낸 ERROR 줄만 본다
+  if grep "^ERROR: " "$parts/$n.log" | grep -i "usage limit" | tail -1 > "$parts/$n.limit" && [ -s "$parts/$n.limit" ]; then mv "$parts/$n.limit" "$parts/limit"
+  else echo "부분 $n 실패:" >&2; tail -5 "$parts/$n.log" >&2; fi' _ {} || true
 if [ -n "$logdir" ]; then cp "$parts"/*.log "$logdir/"; echo "실행 기록(코드 포함): $logdir" >&2; fi
-[ $rc -eq 0 ] || die "Codex 실행 실패. 결과 파일을 만들지 않음"
+# 한도 예외: 새 Claude를 읽기 도구만 주고 복제본에서 돌린다. 설정·MCP를 읽지 않고, 복제본 밖 읽기는 권한이 없어 거부된다
+if [ -s "$parts/limit" ] && [ "${CODEX_FALLBACK:-claude}" != none ]; then
+  if command -v claude >/dev/null; then
+    export cmodel=${CLAUDE_REVIEW_MODEL:-opus}
+    echo "Codex 사용 한도 초과: 끝나지 않은 부분을 Claude($cmodel)가 대신 검수함" >&2
+    find "$parts" -maxdepth 1 -name '*.prompt' | sort | xargs -P "${CODEX_JOBS:-4}" -I{} /bin/bash -c '
+      n=$(basename "$1" .prompt); [ ! -f "$parts/$n.md" ] || exit 0
+      if { echo "You have only Read, Grep and Glob in the current folder (the changed version). Git and shell commands are not available."; echo; cat "$1"; } \
+        | env -u CLAUDECODE claude -p --model "$cmodel" --tools "Read,Grep,Glob" --setting-sources "" --strict-mcp-config --no-session-persistence \
+          > "$parts/$n.tmp" 2> "$parts/$n.claude.err" && [ -s "$parts/$n.tmp" ]; then mv "$parts/$n.tmp" "$parts/$n.md"; : > "$parts/$n.claude"
+      else echo "부분 $n Claude 실패:" >&2; tail -c 400 "$parts/$n.tmp" "$parts/$n.claude.err" >&2; fi' _ {} || true
+  else echo "claude를 찾지 못해 대신 검수하지 못함" >&2; fi
+fi
+byclaude=$(find "$parts" -name '[0-9]*.claude' | sed 's#.*/##; s#\.claude$##' | sort | tr '\n' ' '); byclaude=${byclaude% }
+missing=; finished=0; failed=
+for i in $(seq 1 "$count"); do n=$(printf %02d "$i"); if [ -f "$parts/$n.md" ]; then finished=$((finished + 1)); else missing="$missing $n"; [ ! -f "$parts/$n.prompt" ] || failed=1; fi; done
+why="Codex 실행 실패"
+if [ -s "$parts/limit" ]; then why="사용 한도 초과 ($(sed 's/^ERROR: //' "$parts/limit"))"; fi
+[ "$finished" -gt 0 ] || die "$why. 끝난 부분이 없어 결과 파일을 만들지 않음"
 {
-  for f in "$parts"/[0-9]*.md; do printf '## 부분 %s\n\n' "$(basename "$f" .md)"; sed "s#/private$copy/##g; s#$copy/##g" "$f"; printf '\n\n'; done
+  if [ -n "$missing" ]; then printf '# 일부만 검수됨\n\n**검수되지 않은 부분:%s** (전체 %s개). 아래 결과를 전체 검수로 치지 않는다.\n\n' "$missing" "$count"; fi
+  if [ -n "$byclaude" ]; then printf '**Codex 사용 한도 초과로 Claude(%s)가 대신 검수한 부분: %s.** 만든 쪽과 같은 회사 모델이라 외부 의견으로서의 독립성은 약하다.\n\n' "$cmodel" "$byclaude"; fi
+  for f in "$parts"/[0-9]*.md; do n=$(basename "$f" .md); printf '## 부분 %s (%s)\n\n' "$n" "$([ -e "$parts/$n.claude" ] && echo "Claude $cmodel" || echo Codex)"; sed "s#/private$copy/##g; s#$copy/##g" "$f"; printf '\n\n'; done
   cat "$parts/coverage.md"
 } > "$out"
-tokens=$(for f in "$parts"/*.log; do grep -A1 'tokens used' "$f" | tail -1 | tr -d ,; done | awk '{s+=$1} END {print s+0}')
-echo "결과: $out (부분 ${count}개, 토큰 $tokens)"
+tokens=$(for f in "$parts"/*.log; do grep -A1 'tokens used' "$f" | tail -1 | tr -d , || true; done | awk '{s+=$1} END {print s+0}')
+if [ -n "$missing" ]; then
+  if [ -n "$failed" ]; then echo "중단: $why" >&2; fi
+  echo "일부만 검수됨: $out (끝난 부분 ${finished}/${count}개, 토큰 $tokens). 남은 부분만 돌리기: CODEX_PARTS=\"${missing# }\"" >&2
+  told=1; exit 3
+fi
+echo "결과: $out (부분 ${count}개, Codex 토큰 $tokens${byclaude:+, Claude가 대신한 부분: $byclaude})"
