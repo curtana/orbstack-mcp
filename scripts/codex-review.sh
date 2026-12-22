@@ -157,7 +157,7 @@ find "$parts" -maxdepth 1 -name '*.prompt' | sort | xargs -P "${CODEX_JOBS:-4}" 
     && [ -s "$parts/$n.tmp" ]; then mv "$parts/$n.tmp" "$parts/$n.md"; exit 0; fi
   # 프롬프트의 코드가 섞이지 않게 Codex가 낸 ERROR 줄만 본다
   if grep "^ERROR: " "$parts/$n.log" | grep -i "usage limit" | tail -1 > "$parts/$n.limit" && [ -s "$parts/$n.limit" ]; then mv "$parts/$n.limit" "$parts/limit"
-  else echo "부분 $n 실패:" >&2; tail -5 "$parts/$n.log" >&2; fi' _ {} || true
+  else : > "$parts/$n.failed"; echo "부분 $n 실패:" >&2; tail -5 "$parts/$n.log" >&2; fi' _ {} || true
 if [ -n "$logdir" ]; then cp "$parts"/*.log "$logdir/"; echo "실행 기록(코드 포함): $logdir" >&2; fi
 family() { grep -ioE 'opus|sonnet|haiku|fable' | tr '[:upper:]' '[:lower:]' | sort -u; }
 pick_model() { # <저장소> <기준> <검수할 커밋>: 문서만 바꾼 커밋은 빼고, 코드를 만든 모델과 다른 모델을 고른다
@@ -177,7 +177,7 @@ if [ -s "$parts/limit" ] && [ "${CODEX_FALLBACK:-claude}" != none ]; then
     if [ -n "${CLAUDE_REVIEW_MODEL:-}" ] && [ "$cmodel" != "$CLAUDE_REVIEW_MODEL" ]; then echo "지정한 모델($CLAUDE_REVIEW_MODEL)이 만든 모델과 같아 $cmodel(으)로 바꿈" >&2; fi
     echo "Codex 사용 한도 초과: 끝나지 않은 부분을 Claude($cmodel)가 대신 검수함 (만든 모델: ${authors:-커밋에 적혀 있지 않아 모름})" >&2
     find "$parts" -maxdepth 1 -name '*.prompt' | sort | xargs -P "${CODEX_JOBS:-4}" -I{} /bin/bash -c '
-      n=$(basename "$1" .prompt); [ ! -f "$parts/$n.md" ] || exit 0
+      n=$(basename "$1" .prompt); [ ! -f "$parts/$n.md" ] && [ ! -e "$parts/$n.failed" ] || exit 0   # 한도가 아닌 실패는 넘기지 않는다
       if { echo "You have only Read, Grep and Glob in the current folder (the changed version). Git and shell commands are not available."; echo; cat "$1"; } \
         | env -u CLAUDECODE claude -p --model "$cmodel" --tools "Read,Grep,Glob" --setting-sources "" --strict-mcp-config --no-session-persistence \
           > "$parts/$n.tmp" 2> "$parts/$n.claude.err" && [ -s "$parts/$n.tmp" ]; then mv "$parts/$n.tmp" "$parts/$n.md"; : > "$parts/$n.claude"
@@ -189,9 +189,12 @@ missing=; finished=0; failed=
 for i in $(seq 1 "$count"); do n=$(printf %02d "$i"); if [ -f "$parts/$n.md" ]; then finished=$((finished + 1)); else missing="$missing $n"; [ ! -f "$parts/$n.prompt" ] || failed=1; fi; done
 why="Codex 실행 실패"
 if [ -s "$parts/limit" ]; then why="사용 한도 초과 ($(sed 's/^ERROR: //' "$parts/limit"))"; fi
+other=$(find "$parts" -name '[0-9]*.failed' | sed 's#.*/##; s#\.failed$##' | sort | tr '\n' ' '); other=${other% }
+if [ -n "$other" ] && [ -s "$parts/limit" ]; then why="$why, 한도가 아닌 이유로 실패한 부분: $other"; fi
 [ "$finished" -gt 0 ] || die "$why. 끝난 부분이 없어 결과 파일을 만들지 않음"
 {
   if [ -n "$missing" ]; then printf '# 일부만 검수됨\n\n**검수되지 않은 부분:%s** (전체 %s개). 아래 결과를 전체 검수로 치지 않는다.\n\n' "$missing" "$count"; fi
+  if [ -n "$other" ]; then printf 'Codex가 한도가 아닌 이유로 실패한 부분(Claude에게 넘기지 않음): %s\n\n' "$other"; fi
   if [ -n "$byclaude" ]; then printf '**Codex 사용 한도 초과로 Claude(%s)가 대신 검수한 부분: %s.** 코드를 만든 모델: %s. 만든 쪽과 같은 회사 모델이라 외부 의견으로서의 독립성은 약하다.\n\n' "$cmodel" "$byclaude" "${authors:-커밋에 적혀 있지 않아 모름}"; fi
   for f in "$parts"/[0-9]*.md; do n=$(basename "$f" .md); printf '## 부분 %s (%s)\n\n' "$n" "$([ -e "$parts/$n.claude" ] && echo "Claude $cmodel" || echo Codex)"; sed "s#/private$copy/##g; s#$copy/##g" "$f"; printf '\n\n'; done
   cat "$parts/coverage.md"

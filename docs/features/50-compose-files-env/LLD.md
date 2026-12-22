@@ -31,7 +31,7 @@ func (c *CLI) ExecCombinedEnv(ctx context.Context, env []string, args ...string)
 세 구조체(`composeUpArgs`, `composeDownArgs`, `composeServiceArgs`) 끝에 같은 두 필드를 더한다:
 ```go
 Files []string          `json:"files,omitempty" jsonschema:"compose files passed as -f, in this order. Relative paths are taken from the working directory (default: the compose file docker compose finds in the working directory)"`
-Env   map[string]string `json:"env,omitempty" jsonschema:"environment variables (name to value) for the docker compose command itself, used for ${VAR} substitution in the compose files. Values are not echoed by this tool; do not put secrets here"`
+Env   map[string]string `json:"env,omitempty" jsonschema:"environment variables (name to value) for the docker compose command itself, used for ${VAR} substitution in the compose files. Values are strings (e.g. a port as \"18080\"). Values are not echoed by this tool; do not put secrets here"`
 ```
 필수 필드는 그대로다. `TestToolsList_Required` 표는 바꾸지 않는다.
 
