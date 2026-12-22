@@ -1,37 +1,42 @@
 # HANDOFF
 
-이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-16.md`).
+이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-23.md`).
 
-## 지금 (2026-12-16)
-- 운영은 v0.7.0이다(go-sdk v1.9.0, 도구 18개).
-  - 태그 `v0.7.0` = `main` b16c259(PR #47). `develop`에 다시 합쳤다(PR #48, 194c7e6).
-  - 바뀐 것·확인·되돌리기·사용자가 할 일은 `docs/releases/v0.7.0.md`에 있다.
-- v0.7.0에서 바뀐 것: #37(PR #44). 새 도구 `container_run`(시험용 일회용 컨테이너, `docker run --rm`). 자세한 것은 `docs/features/37-container-run/`에 있다.
-  - 기다리는 방식은 종료 코드와 stdout·stderr(스트림마다 16384바이트까지)를 돌려주고, `timeout`(기본 60초)을 넘으면 그 컨테이너를 `docker kill`한다. `detach: true`면 띄워 두고 `container_exec`·`container_stop`으로 이어 쓴다.
-  - network는 기본 `none`이고 `bridge`만 더 받는다. 마운트는 서버 환경 변수 `ORBSTACK_MCP_MOUNT_ROOTS`에 적은 루트 아래만 된다. 이 변수가 비어 있으면 마운트 요청은 모두 거절한다(README "Mount roots for `container_run`").
-  - `docker.Executor`에 `ExecResult`(stdout·stderr·종료 코드 따로)가 생겼다. 테스트는 `mock.OnResult`.
-- `develop`은 `main`보다 #50(PR #51, 8e50538)만큼 앞선다. 도구 수는 18개 그대로다(`docs/features/50-compose-files-env/`).
+## 지금 (2026-12-23)
+- 운영은 v0.8.0이다(go-sdk v1.9.0, 도구 18개). 릴리스 v0.9.0을 진행 중이다(아래 "진행 중").
+  - 태그 `v0.8.0` = `main` 52b835b(PR #53). `develop`에 다시 합쳤다(PR #54, 97a85ae).
+  - 바뀐 것·확인·되돌리기는 `docs/releases/v0.8.0.md`에 있다.
+- v0.8.0에서 바뀐 것: #50(PR #51). 자세한 것은 `docs/features/50-compose-files-env/`에 있다.
   - `compose_up`·`compose_down`·`compose_service`에 선택 인자 `files`(`-f`, 준 순서대로 `-p` 뒤에 넣음, 상대 경로는 작업 폴더 기준)와 `env`(이름 → 값, docker compose 프로세스 환경에 더함)가 생겼다.
   - `env` 이름이 빈 문자열이거나 `=`를 담으면 docker를 부르지 않고 오류다. 서버는 `env` 값을 결과에 싣지 않지만 compose 출력은 거르지 않는다(#50 QUESTIONS Q1, PM 결정).
   - `docker.Executor`에 `ExecCombinedEnv`(서버 환경 `os.Environ()` 위에 덧붙임)가 생겼다. 테스트는 같은 `On` 키, env는 `mock.Envs()`로 본다.
-- 운영 `~/.local/bin/orbstack-mcp`는 심볼릭 링크다(#27). 지금 `orbstack-mcp-0.7.0`을 가리킨다(`vcs.revision` b16c259, `vcs.modified=false`). 짧은 확인 결과는 `version` 0.7.0, 도구 18개, `container_run` 스키마(필수 `image`)다.
+- v0.7.0의 `container_run`(#37)은 `docs/releases/v0.7.0.md`·`docs/features/37-container-run/`에 있다. 마운트는 서버 환경 변수 `ORBSTACK_MCP_MOUNT_ROOTS` 루트 아래만 된다(README "Mount roots for `container_run`").
+- 운영 `~/.local/bin/orbstack-mcp`는 심볼릭 링크다(#27). 지금 `orbstack-mcp-0.8.0`을 가리킨다(`vcs.revision` 52b835b, `vcs.modified=false`). 짧은 확인 결과는 `version` 0.8.0, 도구 18개, 세 compose 도구 스키마에 `files`·`env`다.
   - 버전별 파일 `~/.local/bin/orbstack-mcp-X.Y.Z`를 두고, 한 번 만들면 고치지 않는다. 지금 운영 버전은 `readlink ~/.local/bin/orbstack-mcp`로 본다.
   - 새 버전은 태그를 분리 워크트리로 checkout해 만든다: `test ! -e ~/.local/bin/orbstack-mcp-X.Y.Z && go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`. `go version -m`의 `vcs.revision`이 태그 커밋과 다르거나 `vcs.modified=true`면 그 파일을 지우고 링크는 바꾸지 않는다.
   - 교체와 되돌리기는 링크만 바꾼다: `ln -s orbstack-mcp-X.Y.Z ~/.local/bin/.orbstack-mcp.tmp && mv -f ~/.local/bin/.orbstack-mcp.tmp ~/.local/bin/orbstack-mcp`.
   - 운영 경로를 `cp`나 `go build -o ~/.local/bin/orbstack-mcp`로 덮어쓰지 않는다. 링크를 따라가 지금 버전 파일을 덮어쓰고, 실행 중인 프로세스가 죽을 수 있다. README 설치 명령은 첫 설치용이다(`TEAMS.md` "배포").
-  - 되돌리기용으로 `orbstack-mcp-0.1.0`~`0.6.0`이 있다. 바로 앞 버전은 `orbstack-mcp-0.6.0`이다.
+  - 되돌리기용으로 `orbstack-mcp-0.1.0`~`0.7.0`이 있다. 바로 앞 버전은 `orbstack-mcp-0.7.0`이다.
 - 운영 방식: Claude Code(`~/.claude.json`)와 Claude 데스크톱이 링크 경로를 stdio로 띄운다. 세션마다 프로세스가 하나씩 뜬다. 바이너리를 바꾼 뒤에는 클라이언트에서 서버를 다시 연결한다. Code 탭이나 터미널에서는 `/mcp` → `orbstack` → Reconnect, 데스크톱 채팅은 앱을 완전히 다시 시작한다. 새 세션은 늘 링크가 가리키는 버전으로 붙는다.
 - 저장소는 `otsukatsuka/orbstack-mcp`의 포크 `curtana/orbstack-mcp`다. 모듈 경로가 upstream 것(`github.com/otsukatsuka/orbstack-mcp`) 그대로라서 `go install …@latest`는 upstream 코드를 깐다. 빌드 방법은 README "Installation"에 있다.
 - GitHub: Issues 켜짐, 기본 브랜치 `develop`. 본 checkout은 `main`에 둔다.
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
-- 릴리스 v0.8.0(#50). 사용자 승인 "네, 릴리스 시작"(2026-12-16, 머지·태그·운영 링크 교체까지)을 PM이 전했다.
-  - 0단계 문서 동기화: 이 HANDOFF(`feature/v0.8.0-docs`). README·`CLAUDE.md`·기능 문서는 코드와 맞아 고치지 않았다.
-  - 다음: `release/0.8.0` → `main` PR, 태그 `v0.8.0`, `main`을 `develop`에 합치기, 운영 링크를 `orbstack-mcp-0.8.0`으로. 기록은 `docs/releases/v0.8.0.md`, 로그는 `logs/work/v0.8.0/deployer.log`.
-- #50 브랜치 `feature/50-compose-files-env`(로컬·원격)와 워크트리 `.claude/worktrees/compose-files-env`가 남아 있다. 정리는 사용자 동의 뒤 PM이 한다.
+- 릴리스 v0.9.0(사용자 지시 2026-12-23 "릴리즈하자"). 기록은 `logs/work/v0.9.0/deployer.log`.
+  - 들어가는 것(v0.8.0 뒤 `develop`): 외부 검수 절차와 `scripts/codex-review.sh`(#56·#58·#60·#62, PR #57·#59·#61·#63), 릴리스·머지 규칙(#65, PR #66), codex-review.sh 최신판과 #50 LLD·v0.8.0 문서 문구(#64, PR #67). 서버 Go 코드는 바뀌지 않았다. 도구는 18개 그대로다.
+  - 0단계 문서 동기화는 이 HANDOFF만 고쳤다. release PR을 연 뒤 검증팀의 외부 검수(`TEAMS.md` "배포" 3단계)를 기다린다. 그 뒤 PM이 배포팀을 다시 불러 머지·태그·운영 링크 교체를 한다.
+- 다음 브랜치·워크트리 정리는 사용자 동의를 기다린다. 머지는 모두 끝났다.
+  - v0.8.0과 #50
+    - 브랜치(로컬·원격): `feature/50-compose-files-env`, `feature/v0.8.0-docs`, `release/0.8.0`, `chore/main-into-develop-0.8.0`, `feature/v0.8.0-post-release`
+    - 워크트리: `.claude/worktrees/` 아래 `compose-files-env`·`v0.8.0-docs`·`release-0.8.0`·`main-into-develop-0.8.0`·`v0.8.0-build`(분리 HEAD)·`v0.8.0-post-release`
+  - v0.8.0 뒤(#56·#58·#60·#62·#64·#65)
+    - 브랜치(로컬·원격): `feature/56-codex-review`, `feature/58-codex-review-scan`, `feature/60-codex-review-parts`, `feature/62-codex-review-model`, `feature/64-release-prep`, `feature/65-release-rule`
+    - 워크트리: `.claude/worktrees/` 아래 `codex-review`·`codex-review-2`·`codex-review-3`·`codex-review-4`·`release-prep-64`·`release-rule`
+  - v0.9.0 릴리스에서 생기는 것(릴리스가 끝나면 정리 대상): `feature/v0.9.0-docs`(워크트리 `release-0.9.0-docs`), `release/0.9.0`(워크트리 `release-0.9.0`)
 
 ## 다음 할 일
+- 사용자 클라이언트 재연결 확인: 운영 클라이언트(Claude Code, Claude 데스크톱)에서 서버를 다시 연결해 `serverInfo.version` 0.8.0, 도구 18개, compose 도구의 `files`·`env`가 보이는지 PM이 사용자와 확인한다.
 - 사용자 설정: `container_run`의 마운트를 쓰려면 사용자가 클라이언트 설정에 `ORBSTACK_MCP_MOUNT_ROOTS`(시험 전용 폴더)를 넣고 서버를 다시 연결해야 한다(README "Mount roots for `container_run`"). 넣지 않으면 마운트 없는 실행만 된다. 에이전트는 실제 클라이언트 설정 파일을 고치지 않는다.
 - 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). 컨테이너 실행(`docker run --rm`)은 #37, compose 파일(`-f`)·환경 변수로 올리기는 #50으로 끝났다.
   - 컨테이너: `kill`, `rm`(#37 처음 제안에 있던 삭제, `--rm`이라 `container_run`에는 필요 없음)
@@ -58,8 +63,10 @@
 - `gh issue`·`gh pr`에는 늘 `--repo curtana/orbstack-mcp`를 붙인다. upstream에는 올리지 않는다.
 - 이슈 댓글에 외부 홍보 글이 붙을 수 있다(#37). 문서로 옮기지 않는다.
 - 일상 판단은 PM이 정한다. 사용자가 맡겼다(2026-12-01). 설계팀 열린 질문, 설계 승인, 검증 메모 반영 같은 것이고, 추천안이나 더 나은 쪽을 골라 QUESTIONS.md·이슈 댓글·PM 로그에 남긴다.
-  - 사용자에게 묻는 것: 머지, 릴리스, 운영 반영(링크 교체), 범위 변경, 브랜치·워크트리 정리, 되돌릴 수 없는 일.
-  - 릴리스 승인은 머지·태그·운영 링크 교체까지로 받아 왔다: v0.4.0 "릴리즈해", v0.5.0 "Start release", v0.6.0·v0.7.0 "네, 릴리스 시작". v0.3.0 때는 "바이너리 교체까지"를 골랐다.
+  - `develop` 머지도 PM이 판단한다(사용자 결정 2026-12-21).
+  - 릴리스는 기능이 쌓였을 때 사용자가 하자고 하면 한다. 작업을 마칠 때마다 묻지 않는다(`TEAMS.md` "배포").
+  - 사용자에게 묻는 것: `main` 머지, 릴리스, 운영 반영(링크 교체), 범위 변경, 브랜치·워크트리 정리, 되돌릴 수 없는 일.
+  - 릴리스 승인은 머지·태그·운영 링크 교체까지로 받아 왔다: v0.4.0 "릴리즈해", v0.5.0 "Start release", v0.6.0·v0.7.0·v0.8.0 "네, 릴리스 시작". v0.3.0 때는 "바이너리 교체까지"를 골랐다.
 - 개발팀은 실패 테스트만 커밋하면 빌드가 깨질 때 red와 green을 한 커밋으로 묶고, 그 사실을 VERIFY.md에 적어 왔다. 검증팀은 이를 받아들였다.
 - `release_check.sh`에 걸리면 배포팀은 자기 문서에서 걸린 것만 고치고 기록한다. 코드나 다른 팀 파일에서 걸리면 `BLOCKED`로 멈춘다(v0.2.0 때 PM이 정함).
   - 문서에 적는 시험용 가짜 값도 비밀 패턴(`TOKEN=` 뒤 12자 이상 등)에 걸린다. v0.7.0 때 #37 `WORK_ORDER.md`가 걸려 PR #46으로 고쳤다. 가짜 값은 상수 이름으로 적는다.

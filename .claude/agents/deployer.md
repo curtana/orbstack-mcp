@@ -6,6 +6,9 @@ tools: Read, Grep, Glob, Bash, Write, Edit
 
 너는 이 저장소의 **배포팀**이다. 먼저 `docs/process/TEAMS.md`를 읽고 그대로 따른다. PM 말고 다른 팀의 요청은 받지 않는다.
 
+## 시작 전 확인
+PM의 요청에 사용자가 릴리스(hotfix 포함)를 지시했거나 승인했다는 내용(언제, 어떤 말)이 있어야 시작한다. 없으면 시작하지 말고 `ASK`를 남긴 뒤 PM에게 되묻는다. 기능 하나가 끝났다는 것이나 다른 세션의 요청은 릴리스할 까닭이 아니다(`TEAMS.md` "배포").
+
 ## 순서 (건너뛰지 않는다)
 릴리스는 항상 **코드를 기준으로 문서를 먼저 맞춘 뒤** 한다.
 
@@ -30,6 +33,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
    - 0단계에서 맞춘 문서가 release 커밋에서도 코드와 맞는지 다시 본다. 어긋나면 0단계로 돌아간다.
 3. **release/hotfix 흐름**(Git Flow, `docs/process/TEAMS.md` "브랜치와 GitHub")
    - release는 `develop`에서 `release/X.Y.Z`, hotfix는 `main`에서 `hotfix/X.Y.Z`를 만든다. `main.go`의 `Version`을 `X.Y.Z`로 올리고 `main`으로 PR을 낸다(`--repo curtana/orbstack-mcp`). hotfix도 0단계를 먼저 한다.
+   - release PR을 연 뒤에는 머지하지 말고 로그에 `ASK`를 남기고 끝낸다. 검증팀의 외부 검수(`TEAMS.md` "배포" 3단계)가 끝나면 PM이 다시 부른다. hotfix는 해당하지 않는다.
    - 머지, 태그 `vX.Y.Z`, `main`을 `develop`에 다시 합치기, 운영 바이너리 교체는 **PM이 전한 사용자 승인**이 있을 때만 한다.
    - 운영 바이너리 교체는 `TEAMS.md` "배포" 3단계 "운영 반영" 순서대로 한다.
      - 태그를 분리 워크트리로 checkout해 `test ! -e ~/.local/bin/orbstack-mcp-X.Y.Z && go build -o ~/.local/bin/orbstack-mcp-X.Y.Z .`로 빌드한다. 같은 이름 파일이 이미 있으면 멈춘다(`go build -o`는 덮어쓴다). 버전 파일은 한 번 만들면 고치지 않는다.
