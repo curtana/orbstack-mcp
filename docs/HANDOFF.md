@@ -1,9 +1,9 @@
 # HANDOFF
 
-이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-16-2.md`).
+이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-23.md`).
 
-## 지금 (2026-12-16)
-- 버전과 운영 모두 v0.8.0이다(go-sdk v1.9.0, 도구 18개).
+## 지금 (2026-12-23)
+- 운영은 v0.8.0이다(go-sdk v1.9.0, 도구 18개). 릴리스 v0.9.0을 진행 중이다(아래 "진행 중").
   - 태그 `v0.8.0` = `main` 52b835b(PR #53). `develop`에 다시 합쳤다(PR #54, 97a85ae).
   - 바뀐 것·확인·되돌리기는 `docs/releases/v0.8.0.md`에 있다.
 - v0.8.0에서 바뀐 것: #50(PR #51). 자세한 것은 `docs/features/50-compose-files-env/`에 있다.
@@ -23,11 +23,17 @@
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
-- `develop`에 쌓인 것(v0.8.0 뒤): 외부 검수 절차와 `scripts/codex-review.sh`(#56·#58·#60·#62), 릴리스·머지 규칙(#65). 서버 코드는 바뀌지 않았다. 다음 릴리스의 문서 동기화 때 할 일은 #64에 있다.
-- v0.8.0 릴리스 브랜치·워크트리와 #50 브랜치·워크트리 정리는 사용자 동의를 기다린다.
-  - 브랜치(로컬·원격): `feature/50-compose-files-env`, `feature/v0.8.0-docs`, `release/0.8.0`, `chore/main-into-develop-0.8.0`, `feature/v0.8.0-post-release`
-  - 워크트리: `.claude/worktrees/` 아래 `compose-files-env`·`v0.8.0-docs`·`release-0.8.0`·`main-into-develop-0.8.0`·`v0.8.0-build`(분리 HEAD)·`v0.8.0-post-release`
-  - 마지막 기록은 `logs/work/v0.8.0/deployer.log`의 `DONE`이다.
+- 릴리스 v0.9.0(사용자 지시 2026-12-23 "릴리즈하자"). 기록은 `logs/work/v0.9.0/deployer.log`.
+  - 들어가는 것(v0.8.0 뒤 `develop`): 외부 검수 절차와 `scripts/codex-review.sh`(#56·#58·#60·#62, PR #57·#59·#61·#63), 릴리스·머지 규칙(#65, PR #66), codex-review.sh 최신판과 #50 LLD·v0.8.0 문서 문구(#64, PR #67). 서버 Go 코드는 바뀌지 않았다. 도구는 18개 그대로다.
+  - 0단계 문서 동기화는 이 HANDOFF만 고쳤다. release PR을 연 뒤 검증팀의 외부 검수(`TEAMS.md` "배포" 3단계)를 기다린다. 그 뒤 PM이 배포팀을 다시 불러 머지·태그·운영 링크 교체를 한다.
+- 다음 브랜치·워크트리 정리는 사용자 동의를 기다린다. 머지는 모두 끝났다.
+  - v0.8.0과 #50
+    - 브랜치(로컬·원격): `feature/50-compose-files-env`, `feature/v0.8.0-docs`, `release/0.8.0`, `chore/main-into-develop-0.8.0`, `feature/v0.8.0-post-release`
+    - 워크트리: `.claude/worktrees/` 아래 `compose-files-env`·`v0.8.0-docs`·`release-0.8.0`·`main-into-develop-0.8.0`·`v0.8.0-build`(분리 HEAD)·`v0.8.0-post-release`
+  - v0.8.0 뒤(#56·#58·#60·#62·#64·#65)
+    - 브랜치(로컬·원격): `feature/56-codex-review`, `feature/58-codex-review-scan`, `feature/60-codex-review-parts`, `feature/62-codex-review-model`, `feature/64-release-prep`, `feature/65-release-rule`
+    - 워크트리: `.claude/worktrees/` 아래 `codex-review`·`codex-review-2`·`codex-review-3`·`codex-review-4`·`release-prep-64`·`release-rule`
+  - v0.9.0 릴리스에서 생기는 것(릴리스가 끝나면 정리 대상): `feature/v0.9.0-docs`(워크트리 `release-0.9.0-docs`), `release/0.9.0`(워크트리 `release-0.9.0`)
 
 ## 다음 할 일
 - 사용자 클라이언트 재연결 확인: 운영 클라이언트(Claude Code, Claude 데스크톱)에서 서버를 다시 연결해 `serverInfo.version` 0.8.0, 도구 18개, compose 도구의 `files`·`env`가 보이는지 PM이 사용자와 확인한다.
