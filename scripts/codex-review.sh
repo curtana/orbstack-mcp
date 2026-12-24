@@ -10,6 +10,7 @@
 #   CLAUDE_REVIEW_MODEL로 정해도 만든 모델과 겹치면 바꾼다. CODEX_FALLBACK=none이면 대신하지 않는다.
 #   일부 부분만 끝나면 그 결과를 "일부만 검수됨" 표시와 함께 남기고 종료 코드 3으로 끝난다.
 #   CODEX_PARTS="02 05": 그 부분만 돌린다(같은 두 커밋, 같은 CODEX_PART_KB일 때 부분 번호가 같다).
+#     고른 부분만 끝났는지 본다. 결과 파일이 이미 있으면 덮어쓰지 않고 뒤에 "이어 돌린 결과"로 덧붙인다.
 # CODEX_LOG_DIR=<폴더>면 실행 기록을 남긴다. 기록에 코드가 들어가므로 저장소 밖이어야 한다.
 # CODEX_DRY_RUN=1이면 비밀 검사와 차단 확인까지만 하고 전송하지 않는다.
 # 종료 코드: 0 모든 부분 끝남(Claude가 대신한 것 포함), 1 멈춤, 2 사용법, 3 일부만 끝남.
@@ -142,6 +143,10 @@ if [ -n "${CODEX_DRY_RUN:-}" ]; then
   echo "확인만 함: 비밀 검사와 차단 확인 통과, 전송 안 함 (모델 ${model:-Codex 기본값}, 부분 ${count}개)"; cat "$parts/coverage.md"; exit 0
 fi
 
+append=; if [ -n "${CODEX_PARTS:-}" ] && [ -s "$out" ]; then append=1; fi   # 이어 돌리기: 앞 결과를 지우지 않는다
+# 부분 번호는 두 커밋과 CODEX_PART_KB로 정해진다. 다른 실행의 결과 파일에는 덧붙이지 않는다
+stamp="<!-- codex-review: $base $head ${CODEX_PART_KB:-150} -->"
+if [ -n "$append" ] && ! grep -qxF "$stamp" "$out"; then die "결과 파일 $out 은 다른 커밋이나 다른 CODEX_PART_KB로 만든 것이라 덧붙이지 않음. 다른 결과 파일을 주세요"; fi
 if [ -n "${CODEX_PARTS:-}" ]; then
   mkdir "$parts/later"; mv "$parts"/*.prompt "$parts/later/"
   for n in $CODEX_PARTS; do [ -f "$parts/later/$n.prompt" ] || die "없는 부분: $n (01~$(printf %02d "$count"))"; mv "$parts/later/$n.prompt" "$parts/"; done
@@ -186,23 +191,28 @@ if [ -s "$parts/limit" ] && [ "${CODEX_FALLBACK:-claude}" != none ]; then
 fi
 byclaude=$(find "$parts" -name '[0-9]*.claude' | sed 's#.*/##; s#\.claude$##' | sort | tr '\n' ' '); byclaude=${byclaude% }
 missing=; finished=0; failed=
-for i in $(seq 1 "$count"); do n=$(printf %02d "$i"); if [ -f "$parts/$n.md" ]; then finished=$((finished + 1)); else missing="$missing $n"; [ ! -f "$parts/$n.prompt" ] || failed=1; fi; done
+chosen=${CODEX_PARTS:-$(seq -f %02g 1 "$count")}; chosen=$(echo $chosen)   # 이번에 돌린 부분만 본다
+for n in $chosen; do if [ -f "$parts/$n.md" ]; then finished=$((finished + 1)); else missing="$missing $n"; [ ! -f "$parts/$n.prompt" ] || failed=1; fi; done
 why="Codex 실행 실패"
 if [ -s "$parts/limit" ]; then why="사용 한도 초과 ($(sed 's/^ERROR: //' "$parts/limit"))"; fi
 other=$(find "$parts" -name '[0-9]*.failed' | sed 's#.*/##; s#\.failed$##' | sort | tr '\n' ' '); other=${other% }
 if [ -n "$other" ] && [ -s "$parts/limit" ]; then why="$why, 한도가 아닌 이유로 실패한 부분: $other"; fi
 [ "$finished" -gt 0 ] || die "$why. 끝난 부분이 없어 결과 파일을 만들지 않음"
 {
-  if [ -n "$missing" ]; then printf '# 일부만 검수됨\n\n**검수되지 않은 부분:%s** (전체 %s개). 아래 결과를 전체 검수로 치지 않는다.\n\n' "$missing" "$count"; fi
+  if [ -n "$append" ]; then printf '\n---\n\n# 이어 돌린 결과: 부분 %s (%s)\n\n' "$chosen" "$(date '+%Y-%m-%d %H:%M')"
+    if [ -z "$missing" ]; then printf '이번에 고른 부분은 모두 끝났다. 위에서 "검수되지 않은 부분"으로 적힌 것 가운데 여기서 끝난 것은 검수된 것으로 친다.\n\n'; fi
+  fi
+  if [ -n "$missing" ]; then printf '# 일부만 검수됨\n\n**검수되지 않은 부분:%s** (전체 %s개%s). 아래 결과를 전체 검수로 치지 않는다.\n\n' "$missing" "$count" "${CODEX_PARTS:+ 중 이번에 고른 $chosen}"; fi
   if [ -n "$other" ]; then printf 'Codex가 한도가 아닌 이유로 실패한 부분(Claude에게 넘기지 않음): %s\n\n' "$other"; fi
   if [ -n "$byclaude" ]; then printf '**Codex 사용 한도 초과로 Claude(%s)가 대신 검수한 부분: %s.** 코드를 만든 모델: %s. 만든 쪽과 같은 회사 모델이라 외부 의견으로서의 독립성은 약하다.\n\n' "$cmodel" "$byclaude" "${authors:-커밋에 적혀 있지 않아 모름}"; fi
   for f in "$parts"/[0-9]*.md; do n=$(basename "$f" .md); printf '## 부분 %s (%s)\n\n' "$n" "$([ -e "$parts/$n.claude" ] && echo "Claude $cmodel" || echo Codex)"; sed "s#/private$copy/##g; s#$copy/##g" "$f"; printf '\n\n'; done
-  cat "$parts/coverage.md"
-} > "$out"
+  if [ -z "$append" ]; then cat "$parts/coverage.md"; printf '\n%s\n' "$stamp"; fi
+} > "$out.new"
+if [ -n "$append" ]; then cat "$out.new" >> "$out"; rm -f "$out.new"; else mv "$out.new" "$out"; fi
 tokens=$(for f in "$parts"/*.log; do grep -A1 'tokens used' "$f" | tail -1 | tr -d , || true; done | awk '{s+=$1} END {print s+0}')
 if [ -n "$missing" ]; then
   if [ -n "$failed" ]; then echo "중단: $why" >&2; fi
-  echo "일부만 검수됨: $out (끝난 부분 ${finished}/${count}개, 토큰 $tokens). 남은 부분만 돌리기: CODEX_PARTS=\"${missing# }\"" >&2
+  echo "일부만 검수됨: $out (끝난 부분 ${finished}/$(echo $chosen | wc -w | tr -d ' ')개, 전체 ${count}개, 토큰 $tokens). 남은 부분만 같은 결과 파일로 돌리면 뒤에 덧붙는다: CODEX_PARTS=\"${missing# }\"" >&2
   told=1; exit 3
 fi
-echo "결과: $out (부분 ${count}개, Codex 토큰 $tokens${byclaude:+, Claude가 대신한 부분: $byclaude})"
+echo "결과: $out${append:+에 덧붙임} (${CODEX_PARTS:+부분 $chosen, }전체 ${count}개, Codex 토큰 $tokens${byclaude:+, Claude가 대신한 부분: $byclaude})"
