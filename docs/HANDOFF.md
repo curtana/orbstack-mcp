@@ -1,8 +1,10 @@
 # HANDOFF
 
-이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-23-2.md`).
+이어받는 데 꼭 필요한 것만 둔다. 지난 HANDOFF는 날짜를 붙여 `docs/handoff/HANDOFF-<YYYY-MM-DD>.md`로 남긴다(바로 앞 판: `HANDOFF-2026-12-24.md`).
 
-## 지금 (2026-12-23)
+새 세션의 PM은 이 문서, `docs/process/TEAMS.md`, `logs/work/PM.log`의 끝 몇 줄, 열린 이슈(`gh issue list --repo curtana/orbstack-mcp`)를 먼저 본다.
+
+## 지금 (2026-12-24)
 - 운영은 v0.9.0이다(go-sdk v1.9.0, 도구 18개).
   - 태그 `v0.9.0` = `main` a30e040(PR #69). `develop`에 다시 합쳤다(PR #70, da0ee4d).
   - 바뀐 것·확인·되돌리기는 `docs/releases/v0.9.0.md`에 있다.
@@ -26,7 +28,12 @@
 - 일하는 법: `docs/process/TEAMS.md`를 따른다. PM은 대화 세션이고, 팀은 에이전트 `designer`·`developer`·`verifier`·`deployer`(`.claude/agents/`)로 부른다. 작업 로그는 `scripts/worklog.sh`(PM은 `logs/work/PM.log`), 릴리스 확인은 `scripts/release_check.sh`.
 
 ## 진행 중
-- 없다. 릴리스 v0.9.0은 끝났다(기록 `logs/work/v0.9.0/deployer.log`).
+- 진행 중인 개발·릴리스는 없다. 릴리스 v0.9.0은 끝났다(기록 `logs/work/v0.9.0/deployer.log`).
+- **사용자 결정 대기: 이미지·네트워크·볼륨 목록 도구** (덩이쇠 PM 요청, 2026-12-24, 급하지 않음). 사용자에게 전했고 아직 답이 없다. 이슈는 아직 만들지 않았다.
+  - 까닭: 덩이쇠는 "컨테이너 일은 orbstack-mcp 먼저"가 규칙인데, 남은 시험 이미지를 찾을 때 이 셋은 도구가 없어 셸(`docker images`·`docker network ls`·`docker volume ls`)을 썼다.
+  - 바라는 것(읽기 전용): 이미지는 저장소:태그, ID, 크기, 만든 때, 쓰는 컨테이너가 있는지. 네트워크와 볼륨은 이름과 쓰는 컨테이너. 이름으로 거르기가 있으면 좋다.
+  - 바라지 않는 것: 지우기. 지우기는 지금처럼 사용자 동의 뒤 따로 한다.
+  - 사용자가 하자고 하면: 이슈 → 설계팀부터 `TEAMS.md` 흐름대로. 끝나면 덩이쇠 PM(세션 이름 앞머리 "[덩이쇠 PM]", 이번 요청은 세션 `[20261224-01] HANDOFF 작업 목록 정리`)에 알린다. 릴리스는 사용자가 하자고 할 때만 한다.
 - 다음 브랜치·워크트리 정리는 사용자 동의를 기다린다. 머지는 모두 끝났다.
   - v0.8.0과 #50
     - 브랜치(로컬·원격): `feature/50-compose-files-env`, `feature/v0.8.0-docs`, `release/0.8.0`, `chore/main-into-develop-0.8.0`, `feature/v0.8.0-post-release`
@@ -37,18 +44,21 @@
   - v0.9.0 릴리스
     - 브랜치(로컬·원격): `feature/v0.9.0-docs`, `release/0.9.0`, `chore/main-into-develop-0.9.0`, `feature/v0.9.0-post-release`
     - 워크트리: `.claude/worktrees/` 아래 `release-0.9.0-docs`·`release-0.9.0`·`main-into-develop-0.9.0`·`v0.9.0-build`(분리 HEAD)·`v0.9.0-post-release`
+  - 이 HANDOFF 갱신: 브랜치 `feature/handoff-2026-12-24`, 워크트리 `handoff-1224`
+  - 정리할 때는 워크트리마다 깨끗한지, 브랜치마다 `develop`(또는 `main`)에 들어갔는지 먼저 본다.
 
 ## 다음 할 일
+- 다음 릴리스(사용자가 하자고 할 때) 0단계에서 #72를 함께 한다: `scripts/codex-review.sh`를 gstack 원본 커밋 2e0074a로 맞춘다(로컬 수정 3곳 유지, 차이를 읽고 `CODEX_DRY_RUN=1`). 본 checkout이 `main`이면 v0.9.0부터 스크립트가 있다.
 - 사용자 클라이언트 재연결 확인: 운영 클라이언트(Claude Code, Claude 데스크톱)에서 서버를 다시 연결해 `serverInfo.version` 0.9.0, 도구 18개가 보이는지 PM이 사용자와 확인한다.
 - 사용자 설정: `container_run`의 마운트를 쓰려면 사용자가 클라이언트 설정에 `ORBSTACK_MCP_MOUNT_ROOTS`(시험 전용 폴더)를 넣고 서버를 다시 연결해야 한다(README "Mount roots for `container_run`"). 넣지 않으면 마운트 없는 실행만 된다. 에이전트는 실제 클라이언트 설정 파일을 고치지 않는다.
 - 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). 컨테이너 실행(`docker run --rm`)은 #37, compose 파일(`-f`)·환경 변수로 올리기는 #50으로 끝났다.
   - 컨테이너: `kill`, `rm`(#37 처음 제안에 있던 삭제, `--rm`이라 `container_run`에는 필요 없음)
   - Compose: `pull`, 빌드만 하는 도구·`--no-cache`·`--pull`(#38에서 범위 밖), `compose ps`, `compose_down`의 `working_dir`(#2 QUESTIONS 1에서 미룸)
-  - 이미지·볼륨·네트워크 관리
+  - 이미지·볼륨·네트워크 관리(목록 보기만은 위 "진행 중"의 덩이쇠 요청으로 사용자 결정 대기)
   - 파괴적 도구의 MCP 어노테이션(`DestructiveHint`·`ReadOnlyHint` 등)
   - OrbStack: Linux 머신·Kubernetes 조작, `*.orb.local` 도메인. #15에서 뺀 것: `orbctl start`·`stop`·`restart`·`reset`·`delete`·`config` 변경.
 - 메모(이슈로 만들지 않은 것)
-  - `scripts/codex-review.sh`를 `CODEX_PARTS`로 일부만 다시 돌리면 고르지 않은 부분도 "검수되지 않은 부분"으로 표시되고, 결과 파일을 덮어쓴다(v0.9.0 외부 검수 메모). 이어 돌릴 때는 첫 결과 파일을 다른 이름으로 둔다. Codex 사용 한도는 2027-01-09 15:55까지다(그 전 검수는 Claude sonnet이 대신).
+  - 지금 판 `scripts/codex-review.sh`는 `CODEX_PARTS`로 일부만 다시 돌리면 고르지 않은 부분도 "검수되지 않은 부분"으로 표시되고, 결과 파일을 덮어쓴다(v0.9.0 외부 검수 메모). gstack이 원본 2e0074a에서 고쳤고 #72로 맞춘다. 그 전에 이어 돌릴 때는 첫 결과 파일을 다른 이름으로 둔다. 대신 검수할 `claude` CLI는 로그인이 만료되면 실패한다(v0.9.0 1회차). 그때는 사용자가 `claude auth login`을 한다. Codex 사용 한도는 2027-01-09 15:55까지다(그 전 검수는 Claude sonnet이 대신).
   - `container_run`의 결과에는 컨테이너 명령의 stdout·stderr가 스트림마다 16384바이트까지 그대로 담긴다. 명령이 env를 찍거나 마운트한 파일을 읽으면 그 내용이 LLM으로 간다. 거르지 않는다(#37 QUESTIONS Q1, PM 결정). 도구 자신의 머리말·오류에는 env 값을 싣지 않는다.
   - OrbStack 파일 공유: 호스트에서 파일을 그 자리에서 고쳐 크기를 키우고 1초 안에 새 컨테이너로 읽으면, 옛 길이에서 잘려 보일 때가 있다. 도구와 무관하고 `docker run`만 써도 재현된다. 1초쯤 기다리면 맞게 읽힌다(#37 `reviews/code-1.md` M1).
   - `container_run`의 시간 초과가 이미지 pull 도중에 걸리면 `docker kill`이 `No such container`로 실패하고 그 사실을 오류에 적는다(#37 `reviews/code-1.md` M2). 시험은 `pull: never`로 한다.
