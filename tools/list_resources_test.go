@@ -113,6 +113,24 @@ func TestHandleListVolumes(t *testing.T) {
 	}
 }
 
+func TestHandleListVolumes_SameVolumeTwice(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("volume ls --format {{json .}}", `{"Name":"shop_data"}
+{"Name":"shop_logs"}
+`, nil)
+	mock.On("ps -a --no-trunc --format {{json .}}", `{"Names":"shop-web-1","State":"running","Mounts":"shop_data,shop_logs,shop_data"}
+{"Names":"shop-db-1","State":"exited","Mounts":"shop_data"}
+`, nil)
+	got, err := handleListVolumes(context.Background(), mock, listVolumesArgs{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := "shop_data: shop-web-1, shop-db-1 (exited)\nshop_logs: shop-web-1\n"
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 func TestHandleListNetworks_NoMatch(t *testing.T) {
 	mock := docker.NewMock()
 	mock.On("network ls --format {{json .}}", `{"Name":"bridge"}`, nil)
