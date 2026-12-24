@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 18 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
+orbstack-mcp is a Go-based MCP (Model Context Protocol) server for OrbStack that enables AI assistants to operate, monitor, and debug Docker containers. It exposes 21 tools via the MCP stdio transport, built on the [official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) (`mcp` package).
 
 ## How We Work
 
@@ -30,7 +30,7 @@ Three-layer design:
 ```
 main.go → mcp.Server (stdio transport)
   ↓
-tools/  → 18 tool handlers + registration
+tools/  → 21 tool handlers + registration
   ↓
 docker/ → Executor interface (CLI impl + Mock for tests)
 ```
@@ -62,3 +62,4 @@ All tools return text (not structured data). The register function returns the h
 - **Mock keyed by joined args**: `docker.Mock` uses `strings.Join(args, " ")` as lookup key — test registrations must match exact arg strings
 - **Input validation errors are tool results**: since go-sdk v1.5.0 a missing required key or a wrong argument type returns `IsError: true` with the SDK's `validating "arguments": …` text (not JSON-RPC -32602); empty required values are rejected by the handlers with their own message
 - **`container_run` is a throwaway test runner**: always `docker run --rm` with a generated name `<name_prefix>-<8 hex>`; network `none` unless `bridge`; no privileged/cap/port/host-network args; bind mounts only under `ORBSTACK_MCP_MOUNT_ROOTS` (real paths via `filepath.EvalSymlinks`; `.secrets`, `run/secrets`, `docker.sock` refused in any letter case; `,` and line breaks refused); wait mode returns exit code + stdout/stderr cut to 16384 bytes each and kills the container by name on timeout (default 60s); exit code 125 (docker failed) is an error; `detach` hands off to `container_exec`/`container_stop`
+- **Image/network/volume lists are read-only**: `list_images` groups `docker images -a` rows by ID and uses docker's `Containers` count; `list_networks`/`list_volumes` match names against `Networks`/`Mounts` of `docker ps -a --no-trunc` (without `--no-trunc` long volume names are cut and look unused); commands, labels and host mount paths are not output

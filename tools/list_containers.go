@@ -27,6 +27,7 @@ type containerInfo struct {
 	Labels    string `json:"Labels"`
 	CreatedAt string `json:"CreatedAt"`
 	Networks  string `json:"Networks"`
+	Mounts    string `json:"Mounts"`
 }
 
 // composeProject extracts the com.docker.compose.project label value.
