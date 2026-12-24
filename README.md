@@ -6,7 +6,7 @@ Built with Go using the [official MCP Go SDK](https://github.com/modelcontextpro
 
 ## Features
 
-- **18 tools** for comprehensive container management
+- **21 tools** for comprehensive container management
 - Works with OrbStack's Docker runtime out of the box
 - Compose project awareness (grouping, project-level operations)
 - Safe execution: no shell injection, commands run via `exec.CommandContext`
@@ -98,6 +98,9 @@ Reconnect the server after changing it (Claude Code: `/mcp`; Claude Desktop: res
 | Tool | Description |
 |------|-------------|
 | `list_containers` | List containers grouped by Compose project. Supports filtering by project name. |
+| `list_images` | List images, one line per ID with all tags, size, created time and number of containers using it. Includes untagged images (`<none>:<none>`). |
+| `list_networks` | List networks with the containers using each one (stopped ones marked with their state). |
+| `list_volumes` | List volumes with the containers using each one (stopped ones marked with their state). |
 | `get_logs` | Get container logs with tail/since/until/timestamps options. |
 | `search_logs` | Search logs with regex patterns. Supports context lines (like `grep -C`). |
 | `compose_logs` | Get merged logs for all services in a Compose project, prefixed with service names. |
@@ -146,6 +149,9 @@ Reconnect the server after changing it (Claude Code: `/mcp`; Claude Desktop: res
 | Tool | Required | Optional (default) |
 |------|----------|--------------------|
 | `list_containers` | — | `all` (true: include stopped), `project` |
+| `list_images` | — | `name` (all; case-sensitive partial match on `repository:tag`) |
+| `list_networks` | — | `name` (all; case-sensitive partial match) |
+| `list_volumes` | — | `name` (all; case-sensitive partial match) |
 | `get_logs` | `container` | `tail` (100), `since`, `until`, `timestamps` (false) |
 | `search_logs` | `container`, `pattern` | `tail` (1000 lines fetched before filtering), `since`, `timestamps` (false), `context_lines` (0) |
 | `compose_logs` | `project` | `tail` (100), `since`, `timestamps` (false) |
