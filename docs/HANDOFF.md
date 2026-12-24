@@ -29,11 +29,8 @@
 
 ## 진행 중
 - 진행 중인 개발·릴리스는 없다. 릴리스 v0.9.0은 끝났다(기록 `logs/work/v0.9.0/deployer.log`).
-- **사용자 결정 대기: 이미지·네트워크·볼륨 목록 도구** (덩이쇠 PM 요청, 2026-12-24, 급하지 않음). 사용자에게 전했고 아직 답이 없다. 이슈는 아직 만들지 않았다.
-  - 까닭: 덩이쇠는 "컨테이너 일은 orbstack-mcp 먼저"가 규칙인데, 남은 시험 이미지를 찾을 때 이 셋은 도구가 없어 셸(`docker images`·`docker network ls`·`docker volume ls`)을 썼다.
-  - 바라는 것(읽기 전용): 이미지는 저장소:태그, ID, 크기, 만든 때, 쓰는 컨테이너가 있는지. 네트워크와 볼륨은 이름과 쓰는 컨테이너. 이름으로 거르기가 있으면 좋다.
-  - 바라지 않는 것: 지우기. 지우기는 지금처럼 사용자 동의 뒤 따로 한다.
-  - 사용자가 하자고 하면: 이슈 → 설계팀부터 `TEAMS.md` 흐름대로. 끝나면 덩이쇠 PM(세션 이름 앞머리 "[덩이쇠 PM]", 이번 요청은 세션 `[20261224-01] HANDOFF 작업 목록 정리`)에 알린다. 릴리스는 사용자가 하자고 할 때만 한다.
+- **`develop`에 있고 아직 릴리스하지 않은 것**: #74(PR #75) 읽기 전용 도구 `list_images`·`list_networks`·`list_volumes`. 도구가 21개가 된다(운영 v0.9.0은 18개). 자세한 것은 `docs/features/74-list-resources/`에 있다.
+  - 덩이쇠 PM이 요청한 것이다(2026-12-24, 급하지 않음). 릴리스는 사용자가 하자고 할 때 하고, 운영에 반영되면 덩이쇠 PM(세션 이름 앞머리 "[덩이쇠 PM]")에 알린다.
 - 다음 브랜치·워크트리 정리는 사용자 동의를 기다린다. 머지는 모두 끝났다.
   - v0.8.0과 #50
     - 브랜치(로컬·원격): `feature/50-compose-files-env`, `feature/v0.8.0-docs`, `release/0.8.0`, `chore/main-into-develop-0.8.0`, `feature/v0.8.0-post-release`
@@ -45,6 +42,7 @@
     - 브랜치(로컬·원격): `feature/v0.9.0-docs`, `release/0.9.0`, `chore/main-into-develop-0.9.0`, `feature/v0.9.0-post-release`
     - 워크트리: `.claude/worktrees/` 아래 `release-0.9.0-docs`·`release-0.9.0`·`main-into-develop-0.9.0`·`v0.9.0-build`(분리 HEAD)·`v0.9.0-post-release`
   - 이 HANDOFF 갱신: 브랜치 `feature/handoff-2026-12-24`, 워크트리 `handoff-1224`
+  - #74: 브랜치 `feature/74-list-resources`, 워크트리 `list-resources`
   - 정리할 때는 워크트리마다 깨끗한지, 브랜치마다 `develop`(또는 `main`)에 들어갔는지 먼저 본다.
 
 ## 다음 할 일
@@ -54,7 +52,7 @@
 - 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). 컨테이너 실행(`docker run --rm`)은 #37, compose 파일(`-f`)·환경 변수로 올리기는 #50으로 끝났다.
   - 컨테이너: `kill`, `rm`(#37 처음 제안에 있던 삭제, `--rm`이라 `container_run`에는 필요 없음)
   - Compose: `pull`, 빌드만 하는 도구·`--no-cache`·`--pull`(#38에서 범위 밖), `compose ps`, `compose_down`의 `working_dir`(#2 QUESTIONS 1에서 미룸)
-  - 이미지·볼륨·네트워크 관리(목록 보기만은 위 "진행 중"의 덩이쇠 요청으로 사용자 결정 대기)
+  - 이미지·볼륨·네트워크 관리(목록 보기는 #74로 끝남)
   - 파괴적 도구의 MCP 어노테이션(`DestructiveHint`·`ReadOnlyHint` 등)
   - OrbStack: Linux 머신·Kubernetes 조작, `*.orb.local` 도메인. #15에서 뺀 것: `orbctl start`·`stop`·`restart`·`reset`·`delete`·`config` 변경.
 - 메모(이슈로 만들지 않은 것)
