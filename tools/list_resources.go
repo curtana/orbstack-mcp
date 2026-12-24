@@ -13,6 +13,14 @@ type listImagesArgs struct {
 	Name string `json:"name,omitempty" jsonschema:"show only images with a repository:tag containing this text (case-sensitive; <none> matches untagged images)"`
 }
 
+type listNetworksArgs struct {
+	Name string `json:"name,omitempty" jsonschema:"show only networks whose name contains this text (case-sensitive)"`
+}
+
+type listVolumesArgs struct {
+	Name string `json:"name,omitempty" jsonschema:"show only volumes whose name contains this text (case-sensitive)"`
+}
+
 type imageInfo struct {
 	ID         string `json:"ID"`
 	Repository string `json:"Repository"`
@@ -20,6 +28,11 @@ type imageInfo struct {
 	Size       string `json:"Size"`
 	CreatedAt  string `json:"CreatedAt"`
 	Containers string `json:"Containers"`
+}
+
+// namedResource is the part of docker network ls / volume ls JSON we use.
+type namedResource struct {
+	Name string `json:"Name"`
 }
 
 // parseJSONLines decodes docker's one-object-per-line JSON output, skipping blank lines.
@@ -84,6 +97,66 @@ func handleListImages(ctx context.Context, exec docker.Executor, args listImages
 	}
 	if sb.Len() == 0 {
 		return noneFound("image", args.Name), nil
+	}
+	return sb.String(), nil
+}
+
+func handleListNetworks(ctx context.Context, exec docker.Executor, args listNetworksArgs) (string, error) {
+	return listWithContainers(ctx, exec, "network", args.Name, func(c containerInfo) string { return c.Networks })
+}
+
+func handleListVolumes(ctx context.Context, exec docker.Executor, args listVolumesArgs) (string, error) {
+	return listWithContainers(ctx, exec, "volume", args.Name, func(c containerInfo) string { return c.Mounts })
+}
+
+// listWithContainers lists "<kind> ls" names containing name, each with the containers
+// (stopped ones too) whose uses() value, a comma-separated list, has that name.
+func listWithContainers(ctx context.Context, exec docker.Executor, kind, name string, uses func(containerInfo) string) (string, error) {
+	output, err := exec.Exec(ctx, kind, "ls", "--format", "{{json .}}")
+	if err != nil {
+		return "", fmt.Errorf("failed to list %ss: %w", kind, err)
+	}
+	resources, err := parseJSONLines[namedResource](output)
+	if err != nil {
+		return "", err
+	}
+	var names []string
+	for _, r := range resources {
+		if strings.Contains(r.Name, name) {
+			names = append(names, r.Name)
+		}
+	}
+	if len(names) == 0 {
+		return noneFound(kind, name), nil
+	}
+
+	// --no-trunc: without it docker cuts long volume names in Mounts and they match nothing.
+	output, err = exec.Exec(ctx, "ps", "-a", "--no-trunc", "--format", "{{json .}}")
+	if err != nil {
+		return "", fmt.Errorf("failed to list containers: %w", err)
+	}
+	containers, err := parseJSONLines[containerInfo](output)
+	if err != nil {
+		return "", err
+	}
+	users := make(map[string][]string)
+	for _, c := range containers {
+		label := c.Names
+		if c.State != "running" {
+			label += " (" + c.State + ")"
+		}
+		for _, used := range strings.Split(uses(c), ",") {
+			users[used] = append(users[used], label)
+		}
+	}
+
+	var sb strings.Builder
+	for _, n := range names {
+		list := "(no containers)"
+		if len(users[n]) > 0 {
+			list = strings.Join(users[n], ", ")
+		}
+		fmt.Fprintf(&sb, "%s: %s\n", n, list)
 	}
 	return sb.String(), nil
 }

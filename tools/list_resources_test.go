@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -60,5 +61,94 @@ func TestHandleListImages_BadJSON(t *testing.T) {
 	_, err := handleListImages(context.Background(), mock, listImagesArgs{})
 	if err == nil || !strings.Contains(err.Error(), "failed to parse docker JSON") {
 		t.Errorf("expected parse error, got %v", err)
+	}
+}
+
+const psLines = `{"Names":"shop-web-1","State":"running","Networks":"shop_default,proxy","Mounts":"/home/user/private-dir,shop_data","Command":"\"run --token cmd-marker\"","Labels":"k=label-marker"}
+{"Names":"shop-db-1","State":"exited","Networks":"shop_default","Mounts":"shop_data"}
+`
+
+func TestHandleListNetworks(t *testing.T) {
+	const shop = "shop_default: shop-web-1, shop-db-1 (exited)\n"
+	cases := []struct {
+		name string
+		want string
+	}{
+		{"", "bridge: (no containers)\n" + shop + "proxy: shop-web-1\n"},
+		{"shop", shop},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			mock := docker.NewMock()
+			mock.On("network ls --format {{json .}}", `{"Name":"bridge"}
+{"Name":"shop_default"}
+{"Name":"proxy"}
+`, nil)
+			mock.On("ps -a --no-trunc --format {{json .}}", psLines, nil)
+			got, err := handleListNetworks(context.Background(), mock, listNetworksArgs{Name: c.name})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got != c.want {
+				t.Errorf("got:\n%s\nwant:\n%s", got, c.want)
+			}
+		})
+	}
+}
+
+// The exact comparison also shows that host paths, commands and labels are not output.
+func TestHandleListVolumes(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("volume ls --format {{json .}}", `{"Name":"shop_data"}
+{"Name":"shop_data_old"}
+`, nil)
+	mock.On("ps -a --no-trunc --format {{json .}}", psLines, nil)
+	got, err := handleListVolumes(context.Background(), mock, listVolumesArgs{})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := "shop_data: shop-web-1, shop-db-1 (exited)\nshop_data_old: (no containers)\n"
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestHandleListNetworks_NoMatch(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("network ls --format {{json .}}", `{"Name":"bridge"}`, nil)
+	got, err := handleListNetworks(context.Background(), mock, listNetworksArgs{Name: "zzz"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got != `No networks found matching "zzz".` {
+		t.Errorf("got %q", got)
+	}
+	if n := len(mock.Calls()); n != 1 {
+		t.Errorf("expected 1 docker call, got %d", n)
+	}
+}
+
+func TestHandleListVolumes_NoMatch(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("volume ls --format {{json .}}", `{"Name":"shop_data"}`, nil)
+	got, err := handleListVolumes(context.Background(), mock, listVolumesArgs{Name: "zzz"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got != `No volumes found matching "zzz".` {
+		t.Errorf("got %q", got)
+	}
+	if n := len(mock.Calls()); n != 1 {
+		t.Errorf("expected 1 docker call, got %d", n)
+	}
+}
+
+func TestHandleListVolumes_PsError(t *testing.T) {
+	mock := docker.NewMock()
+	mock.On("volume ls --format {{json .}}", `{"Name":"shop_data"}`, nil)
+	mock.On("ps -a --no-trunc --format {{json .}}", "", errors.New("boom"))
+	_, err := handleListVolumes(context.Background(), mock, listVolumesArgs{})
+	if err == nil || !strings.Contains(err.Error(), "failed to list containers") {
+		t.Errorf("expected container list error, got %v", err)
 	}
 }
