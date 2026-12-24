@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -147,7 +148,10 @@ func listWithContainers(ctx context.Context, exec docker.Executor, kind, name st
 			label += " (" + c.State + ")"
 		}
 		for _, used := range strings.Split(uses(c), ",") {
-			users[used] = append(users[used], label)
+			// Mounts repeats a volume mounted at more than one path.
+			if !slices.Contains(users[used], label) {
+				users[used] = append(users[used], label)
+			}
 		}
 	}
 

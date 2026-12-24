@@ -30,6 +30,7 @@
 
 ## 진행 중
 - 진행 중인 개발·릴리스는 없다. 릴리스 v0.10.0은 끝났다(기록 `logs/work/v0.10.0/deployer.log`).
+- #78(`list_volumes`에 같은 컨테이너 이름이 두 번 나오던 것)은 고쳐서 `develop`에 머지했고, 다음 릴리스에 나간다.
 - 다음 브랜치·워크트리 정리는 사용자 동의를 기다린다. 머지는 모두 끝났다.
   - v0.8.0과 #50
     - 브랜치(로컬·원격): `feature/50-compose-files-env`, `feature/v0.8.0-docs`, `release/0.8.0`, `chore/main-into-develop-0.8.0`, `feature/v0.8.0-post-release`
@@ -48,7 +49,6 @@
   - 정리할 때는 워크트리마다 깨끗한지, 브랜치마다 `develop`(또는 `main`)에 들어갔는지 먼저 본다.
 
 ## 다음 할 일
-- #78(다음 릴리스에 고침): 한 컨테이너가 같은 볼륨을 두 경로에 마운트하면 `list_volumes`에 그 컨테이너 이름이 두 번 나온다(v0.10.0 외부 검수 메모).
 - 사용자 클라이언트 재연결 확인: 운영 클라이언트(Claude Code, Claude 데스크톱)에서 서버를 다시 연결해 `serverInfo.version` 0.10.0, 도구 21개가 보이는지 PM이 사용자와 확인한다.
 - 사용자 설정: `container_run`의 마운트를 쓰려면 사용자가 클라이언트 설정에 `ORBSTACK_MCP_MOUNT_ROOTS`(시험 전용 폴더)를 넣고 서버를 다시 연결해야 한다(README "Mount roots for `container_run`"). 넣지 않으면 마운트 없는 실행만 된다. 에이전트는 실제 클라이언트 설정 파일을 고치지 않는다.
 - 제어 기능 중 남은 후보(사용자와 정한 뒤 이슈로 만든다). 컨테이너 실행(`docker run --rm`)은 #37, compose 파일(`-f`)·환경 변수로 올리기는 #50으로 끝났다.
