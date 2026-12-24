@@ -65,6 +65,9 @@ func TestToolsList_Required(t *testing.T) {
 		"container_stop":    {"container"},
 		"compose_service":   {"project", "service", "action"},
 		"container_run":     {"image"},
+		"list_images":       nil,
+		"list_networks":     nil,
+		"list_volumes":      nil,
 	}
 
 	session := connectTestClient(t, docker.NewMock())
@@ -241,8 +244,8 @@ func TestProtocolVersions_ListTools(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ListTools: %v", err)
 			}
-			if len(res.Tools) != 18 {
-				t.Errorf("expected 18 tools, got %d", len(res.Tools))
+			if len(res.Tools) != 21 {
+				t.Errorf("expected 21 tools, got %d", len(res.Tools))
 			}
 		})
 	}
@@ -275,6 +278,9 @@ func TestCallTool_HandlerErrorIsError(t *testing.T) {
 		{"container_start", map[string]any{"container": ""}, "container name or ID is required"},
 		{"container_stop", map[string]any{"container": ""}, "container name or ID is required"},
 		{"compose_service", map[string]any{"project": "p", "service": "s", "action": ""}, "action is required (up, stop or restart)"},
+		{"list_images", map[string]any{}, "failed to list images: unexpected docker command: docker images -a --format {{json .}}"},
+		{"list_networks", map[string]any{}, "failed to list networks: unexpected docker command: docker network ls --format {{json .}}"},
+		{"list_volumes", map[string]any{}, "failed to list volumes: unexpected docker command: docker volume ls --format {{json .}}"},
 	}
 	for _, c := range cases {
 		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: c.name, Arguments: c.args})

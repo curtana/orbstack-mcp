@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/otsukatsuka/orbstack-mcp/docker"
 )
 
@@ -159,4 +160,45 @@ func listWithContainers(ctx context.Context, exec docker.Executor, kind, name st
 		fmt.Fprintf(&sb, "%s: %s\n", n, list)
 	}
 	return sb.String(), nil
+}
+
+func registerListResources(server *mcp.Server, exec docker.Executor) {
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "list_images",
+		Description: "List Docker images (read-only), one line per image ID: ID, size, created time, number of containers using it (stopped ones included) and all its repository:tag names. Untagged images show as <none>:<none>.",
+	}, func(ctx context.Context, req *mcp.CallToolRequest, args listImagesArgs) (*mcp.CallToolResult, any, error) {
+		result, err := handleListImages(ctx, exec, args)
+		if err != nil {
+			return nil, nil, err
+		}
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: result}},
+		}, nil, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "list_networks",
+		Description: `List Docker networks (read-only) with the containers using each one. Stopped containers are included with their state, e.g. "db (exited)".`,
+	}, func(ctx context.Context, req *mcp.CallToolRequest, args listNetworksArgs) (*mcp.CallToolResult, any, error) {
+		result, err := handleListNetworks(ctx, exec, args)
+		if err != nil {
+			return nil, nil, err
+		}
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: result}},
+		}, nil, nil
+	})
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "list_volumes",
+		Description: `List Docker volumes (read-only) with the containers using each one. Stopped containers are included with their state, e.g. "db (exited)".`,
+	}, func(ctx context.Context, req *mcp.CallToolRequest, args listVolumesArgs) (*mcp.CallToolResult, any, error) {
+		result, err := handleListVolumes(ctx, exec, args)
+		if err != nil {
+			return nil, nil, err
+		}
+		return &mcp.CallToolResult{
+			Content: []mcp.Content{&mcp.TextContent{Text: result}},
+		}, nil, nil
+	})
 }
