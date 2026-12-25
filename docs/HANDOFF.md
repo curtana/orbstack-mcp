@@ -4,7 +4,7 @@
 
 새 세션의 PM은 이 문서, `docs/process/TEAMS.md`, `logs/work/PM.log`의 끝 몇 줄, 열린 이슈(`gh issue list --repo curtana/orbstack-mcp`)를 먼저 본다.
 
-## 지금 (2026-12-25)
+## 지금 (2026-12-26)
 - 운영은 **v0.10.1**이다(go-sdk v1.9.0, 도구 21개). 태그 `v0.10.1` = `main` 46733da, `develop`에도 합쳤다.
 - 진행 중인 개발·릴리스, 열린 이슈·PR은 없다.
 - 버전마다 바뀐 것·확인·되돌리기는 `docs/releases/`, 기능 설계와 결정은 `docs/features/`에 있다.
@@ -17,9 +17,9 @@
   - 실행 중인 서버의 버전은 `pgrep -f bin/orbstack-mcp`로 찾은 PID에 `lsof -a -p <PID> -d txt`를 써서 파일 이름으로 본다.
 - 저장소는 `otsukatsuka/orbstack-mcp`의 포크다. 모듈 경로가 upstream 그대로라서 `go install …@latest`는 upstream 코드를 깐다. 빌드 방법은 README "Installation"에 있다.
 - 기본 브랜치는 `develop`이고, 본 checkout은 `main`에 둔다.
+- 끝난 브랜치·워크트리는 2026-12-26에 사용자 동의로 모두 지웠다. 브랜치는 `main`·`develop`만 남았다. 지운 브랜치의 커밋은 본 checkout의 `logs/work/cleanup-2026-12-26.txt`에 있다.
 
 ## 사용자를 기다리는 것
-- **브랜치·워크트리 정리(동의 필요)**: 이 판을 쓸 때 있던 `main`·`develop` 밖의 브랜치(로컬·원격)와 `.claude/worktrees/` 아래 워크트리는 모두 끝난 일의 것이다. 2026-12-25에 워크트리가 모두 깨끗하고 브랜치가 모두 `develop`에 들어간 것을 확인했다. 이 문서를 고친 `feature/handoff-2026-12-25`(워크트리 `handoff-1225`)도 머지되면 대상이다. 지우기 직전에 다시 확인하고, 그 뒤 새로 생긴 것은 건드리지 않는다.
 - **`container_run` 마운트**: 쓰려면 사용자가 클라이언트 설정에 `ORBSTACK_MCP_MOUNT_ROOTS`(시험 전용 폴더)를 넣고 다시 연결한다(README "Mount roots for `container_run`"). 없으면 마운트 없는 실행만 된다. 에이전트는 실제 클라이언트 설정을 고치지 않는다.
 
 ## 다음 후보 (사용자와 정한 뒤 이슈로 만든다)
