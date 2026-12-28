@@ -15,12 +15,12 @@
   - 새 세션은 링크가 가리키는 버전으로 붙는다. 열려 있던 세션은 `/mcp` → `orbstack` → Reconnect를 해야 바뀐다. 앱을 끌 필요는 없다. 데스크톱 채팅만 앱을 다시 시작한다.
   - 2026-12-24에 PM 세션 하나가 v0.10.1로 다시 연결된 것을 확인했다. 먼저 열려 있던 다른 세션들은 그때 v0.9.0이었다. 해는 없다.
   - 실행 중인 서버의 버전은 `pgrep -f bin/orbstack-mcp`로 찾은 PID에 `lsof -a -p <PID> -d txt`를 써서 파일 이름으로 본다.
-- 저장소는 `otsukatsuka/orbstack-mcp`의 포크다. 모듈 경로가 upstream 그대로라서 `go install …@latest`는 upstream 코드를 깐다. 빌드 방법은 README "Installation"에 있다.
+- 저장소는 `otsukatsuka/orbstack-mcp`의 포크다. 모듈 경로가 upstream 그대로라서 `go install …@latest`는 upstream 코드를 깐다. 빌드 방법은 README "설치"에 있다.
 - 기본 브랜치는 `develop`이고, 본 checkout은 `main`에 둔다.
 - 끝난 브랜치·워크트리는 2026-12-26에 사용자 동의로 모두 지웠다. 브랜치는 `main`·`develop`만 남았다. 지운 브랜치의 커밋은 본 checkout의 `logs/work/cleanup-2026-12-26.txt`에 있다.
 
 ## 사용자를 기다리는 것
-- **`container_run` 마운트**: 쓰려면 사용자가 클라이언트 설정에 `ORBSTACK_MCP_MOUNT_ROOTS`(시험 전용 폴더)를 넣고 다시 연결한다(README "Mount roots for `container_run`"). 없으면 마운트 없는 실행만 된다. 에이전트는 실제 클라이언트 설정을 고치지 않는다.
+- **`container_run` 마운트**: 쓰려면 사용자가 클라이언트 설정에 `ORBSTACK_MCP_MOUNT_ROOTS`(시험 전용 폴더)를 넣고 다시 연결한다(README "`container_run`의 마운트 루트"). 없으면 마운트 없는 실행만 된다. 에이전트는 실제 클라이언트 설정을 고치지 않는다.
 
 ## 다음 후보 (사용자와 정한 뒤 이슈로 만든다)
 - 컨테이너: `kill`, `rm`
