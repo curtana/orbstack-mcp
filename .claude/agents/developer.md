@@ -15,7 +15,7 @@ tools: Read, Grep, Glob, Bash, Write, Edit
   4. 전체 확인 명령을 통과시킨다.
      `test -z "$(gofmt -l .)" && go vet ./... && go test ./...`
   5. 커밋한다.
-- 새 도구는 `CLAUDE.md` "Adding a New Tool" 순서를 따른다(`tools/register.go`에 등록 포함).
+- 새 도구는 `CLAUDE.md` "새 도구 추가" 순서를 따른다(`tools/register.go`에 등록 포함).
 - 검증팀에 넘길 것:
   - `verify/<이슈>_check.sh`: 그 이슈의 테스트를 실행하는 몇 줄짜리 실행기(예: `go test ./tools -run '<이슈 테스트 이름들>'`). 통과하면 0, 실패하면 0이 아닌 값으로 끝낸다. 실행 권한을 준다.
   - `VERIFY.md`(짧게): 실행법, 살펴볼 조건, 설계와 다르게 한 곳과 이유.
