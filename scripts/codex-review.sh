@@ -64,7 +64,8 @@ if [ -s "$flagged" ]; then echo "비밀·개인정보 검사에 걸려 뺀 파�
 g diff --quiet base change && die "차이가 없음"
 
 # 허용 목록: 복제본·개발 도구·Codex 실행 파일만 읽기. 쓰기·네트워크·홈 폴더는 막힘
-perm='permissions.review.filesystem={":minimal"="read","/Library/Developer"="read","/Applications/Xcode.app"="read","/opt/homebrew"="read","'$link'"="read","'$HOME'/.codex/packages"="read",":workspace_roots"={"."="read"}}'
+# ":minimal"은 공용 임시 폴더 읽기·쓰기를 열어 둔다(다른 작업의 임시 파일이 있을 수 있다). 따로 막는다
+perm='permissions.review.filesystem={":minimal"="read","/private/tmp"="deny","/private/var/tmp"="deny","/Library/Developer"="read","/Applications/Xcode.app"="read","/opt/homebrew"="read","'$link'"="read","'$HOME'/.codex/packages"="read",":workspace_roots"={"."="read"}}'
 export GIT_CONFIG_GLOBAL=/dev/null
 box() { "$bin" sandbox -P review -c "$perm" -C "$copy" -- /bin/sh -c "$1" >/dev/null 2>&1; }
 # 차단이 실제로 되는지 먼저 본다. 안 되면 검수하지 않는다
@@ -72,6 +73,9 @@ box 'git log -1' || die "샌드박스에서 복제본을 읽지 못함"
 if box "ls '$HOME'" || box "ls '$repo'" || box "ls '$HOME/.codex'" || box 'touch .probe'; then
   die "샌드박스가 홈·원본 저장소 읽기나 쓰기를 막지 못함"
 fi
+for d in /private/tmp /private/var/tmp; do
+  if box "ls $d" || box "touch $d/.codex-review-probe"; then die "샌드박스가 공용 임시 폴더($d) 읽기나 쓰기를 막지 못함"; fi
+done
 # 네트워크: 밖에서는 되고 샌드박스 안에서는 안 되어야 한다(인터넷이 끊긴 것을 차단으로 오해하지 않게)
 net='/usr/bin/nc -z -G 5 api.openai.com 443'
 $net >/dev/null 2>&1 || die "api.openai.com에 연결되지 않아 네트워크 차단을 확인하지 못함"
