@@ -41,7 +41,7 @@ snapshot() {
   find "${copy:?}" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
   git -C "$repo" archive "$1" | tar -x -C "$copy"
   # 비밀 파일과, 앞선 검증 결과(독립된 의견을 위해)를 뺀다
-  (cd "$copy" && find . -path ./.git -prune -o -type f \( \
+  (cd "$copy" && find . -type f ! -path './.git/*' \( \
       \( -name '.env*' ! -name '.env.example' \) -o -name '*.pem' -o -name '*.key' -o -path '*/.secrets/*' \
       -o -path './docs/reviews/*' -o -path './docs/*/reviews/*' -o -path './docs/*' -name 'VERIFY*.md' -o -name 'HANDOFF*.md' \) -print -delete) >> "$removed"
   drop_flagged
@@ -57,6 +57,8 @@ snapshot() {
 }
 drop_flagged() { while IFS= read -r f; do rm -f "${copy:?}/${f:?}"; done < "$flagged"; }
 git init -q -b base "$copy"
+# git의 뒤쪽 정리가 find·rm과 겹쳐 오류를 내지 않게 끈다
+git -C "$copy" config gc.auto 0; git -C "$copy" config maintenance.auto false
 git -C "$repo" config --get-all secretscan.allowFormats | while read -r f; do git -C "$copy" config --add secretscan.allowFormats "$f"; done || true
 snapshot "$base" base; g checkout -q -b change; snapshot "$head" change
 cat "$flagged" >> "$removed"; sort -u -o "$removed" "$removed"
